@@ -1055,6 +1055,12 @@ scr({ code: 'A12', sys: 'app', grp: 'App khách hàng', name: 'Thương hiệu V
 
 /* ================= Vừa khung, khởi động ================= */
 function fit() {
+  const w = document.querySelector('#stage > .app');
+  if (w) {
+    const st = $('#stage'); w.style.zoom = 1; w.style.height = '';
+    const z = Math.min(1, st.clientWidth / 1180);
+    if (z < 1) { w.style.zoom = z; w.style.height = Math.max(760, st.clientHeight / z) + 'px'; }
+  }
   const d = document.querySelector('#stage .devs'); if (!d) return;
   d.style.zoom = 1;
   if (document.body.classList.contains('mobile') && d.classList.contains('appdev')) return;
