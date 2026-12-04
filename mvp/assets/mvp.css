@@ -540,3 +540,10 @@ a.pv-brand{color:#fff}
 body.mobile .appdev .ofhero{padding-top:calc(env(safe-area-inset-top,0px) + 66px)}
 body.mobile .appdev .ofhero .mib{top:calc(env(safe-area-inset-top,0px) + 12px)}
 .mrow,.mbtn,.bcard,.ticket{min-height:44px}
+
+.tabs button:disabled{opacity:.4;cursor:not-allowed}
+.tb select:disabled{background:var(--surface-2,#f4f5f7);color:var(--ink);opacity:1;cursor:default}
+details.card>summary{list-style:none}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::before{content:'›';display:inline-block;margin-right:8px;transition:transform .15s}
+details.card[open]>summary::before{transform:rotate(90deg)}

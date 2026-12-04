@@ -93,8 +93,9 @@ const local = () => SCREENS.filter(s => prodOf(s.code) === P).sort((x, y) => (x.
 const NAVS = {
   crm: [{ g: 'Khách hàng', items: [['C1', 'Tổng quan'], ['C6', 'Khách hàng'], ['C2', 'Nạp danh sách khách'], ['C4', 'Nạp hoá đơn hằng ngày', () => missing().length], ['C8', 'Khách trùng', () => dupPending()]] },
     { g: 'Thành viên app', items: [['M1', 'Tổng quan thành viên'], ['M2', 'Danh sách thành viên'], ['M4', 'Yêu cầu bổ sung điểm', () => pendingReqs()], ['M5', 'Thương hiệu trên app']] },
+    { g: 'Hợp đồng Tiktak', items: [['C9', 'Hợp đồng Tiktak', () => contracts().filter(c => ['exp', 'try'].includes(ctState(c))).length], ['C10', 'Tra ưu đãi khi ký hợp đồng']] },
     { g: 'Sản phẩm khác', items: [['R1', 'Re-MKT ↗']] }],
-  remkt: [{ g: 'Re-MKT', items: [['R1', 'Campaign', () => camps().filter(c => c.st === 'wait').length], ['R8', 'Ưu đãi'], ['R10', 'Ưu đãi chéo'], ['R11', 'Báo cáo']] },
+  remkt: [{ g: 'Re-MKT', items: [['R1', 'Campaign', () => camps().filter(c => c.st === 'wait').length], ['R8', 'Ưu đãi'], ['R12', 'Chương trình thuê chỗ Tiktak', () => progs().filter(p => p.st === 'wait').length], ['R10', 'Ưu đãi chéo'], ['R11', 'Báo cáo']] },
     { g: 'Sản phẩm khác', items: [['C6', 'CRM Hub · Khách hàng ↗'], ['M1', 'CRM Hub · Thành viên app ↗']] }]
 };
 function webShell(s, body) {
@@ -110,12 +111,14 @@ function webShell(s, body) {
     </aside>
     <section class="mn">
       <div class="tb"><span class="lbl">Đơn vị</span>
-        <select class="inp" onchange="S.unit=this.value;render()"><option ${S.unit === 'Kite Coffee' ? 'selected' : ''}>Kite Coffee</option><option ${S.unit === 'Tiktak Co-working' ? 'selected' : ''}>Tiktak Co-working</option><option ${S.unit === 'Tất cả đơn vị (HO)' ? 'selected' : ''}>Tất cả đơn vị (HO)</option></select>
-        <span class="sp"></span><span class="muted small">Dữ liệu hoá đơn đến hết 03/12/2026</span></div>
+        ${TTONLY.includes(S.cur) ? `<select class="inp" disabled title="Màn này chỉ dùng cho Tiktak"><option>Tiktak Co-working</option></select>
+        <span class="sp"></span><span class="muted small">Hợp đồng nạp đến ${S.ctSync || '08:30 04/12/2026'}</span></div>` : `<select class="inp" onchange="S.unit=this.value;render()"><option ${S.unit === 'Kite Coffee' ? 'selected' : ''}>Kite Coffee</option><option ${S.unit === 'Tiktak Co-working' ? 'selected' : ''}>Tiktak Co-working</option><option ${S.unit === 'Tất cả đơn vị (HO)' ? 'selected' : ''}>Tất cả đơn vị (HO)</option></select>
+        <span class="sp"></span><span class="muted small">Dữ liệu hoá đơn đến hết 03/12/2026</span></div>`}
       <div class="ct">${body}</div>
     </section>
   </div>`;
 }
+const TTONLY = ['C9', 'C10', 'R12', 'R13', 'R14'];
 const crumb = (...xs) => `<div class="bc">${xs.map(x => Array.isArray(x) ? `<a onclick="go('${x[1]}')">${x[0]}</a>` : x).join(' / ')}</div>`;
 const head = (t, p, a) => `<div class="ph"><div class="ph-t"><h1>${t}</h1>${p ? `<p>${p}</p>` : ''}</div>${a ? `<div class="ph-a">${a}</div>` : ''}</div>`;
 
@@ -135,7 +138,7 @@ function tabbar(on) {
 const mhd = (t, back, right) => `<div class="mhd"><button class="mib" onclick="go('${back}')">${IC.back}</button><h1>${t}</h1>${right || '<span class="sp"></span>'}</div>`;
 function tablet(inner) {
   return `<div class="devcol"><span class="devlabel">Máy tính bảng tại quầy · trang nhân viên quầy (web)</span>
-  <div class="tablet"><div class="scr"><div class="pos-h"><b>VNG 360 · Quầy</b><select class="pos-store" onchange="S.store=this.value;posNext()"><option value="kite" ${S.store === 'kite' ? 'selected' : ''}>Kite Coffee · Nguyễn Trãi</option><option value="tt" ${S.store === 'tt' ? 'selected' : ''}>Tiktak Co-working · Cơ sở 1</option></select><span class="sp"></span><span>Thu ngân: ${S.store === 'tt' ? 'Minh' : 'Lan'} · 09:41</span></div><div class="pos-b">${inner}</div></div></div></div>`;
+  <div class="tablet"><div class="scr"><div class="pos-h"><b>VNG 360 · Quầy</b><select class="pos-store" onchange="S.store=this.value;posNext()"><option value="kite" ${S.store === 'kite' ? 'selected' : ''}>Kite Coffee · Nguyễn Trãi</option><option value="tt" ${S.store === 'tt' ? 'selected' : ''}>Tiktak 1</option></select><span class="sp"></span><span>Thu ngân: ${S.store === 'tt' ? 'Minh' : 'Lan'} · 09:41</span></div><div class="pos-b">${inner}</div></div></div></div>`;
 }
 
 /* ================= Hành trình (Membership) ================= */
@@ -149,7 +152,8 @@ const JOURNEYS = [
   { t: 'Thiếu điểm, gửi ảnh hoá đơn', steps: [['A7', TRJS], ['A8', 'S.a8=0']] },
   { t: 'Khách bấm Đồng ý dùng điểm', steps: [['A11', TRJS + POSJS + "S.store='kite';S.posStep=2;S.posT0=Date.now()"], ['A7']] },
   { t: 'Thương hiệu VNGroup', steps: [['A12'], ['A15', "S.brand='tt'"]] },
-  { t: 'Tài khoản và thông báo', steps: [['A13', TRJS], ['A14']] }
+  { t: 'Tài khoản và thông báo', steps: [['A13', TRJS], ['A14']] },
+  { t: 'Thuê chỗ Tiktak, giới thiệu bạn', steps: [['A15', TRJS + "S.brand='tt'"], ['A16', "S.prog='Q5';S.sheet=null"], ['A17']] }
 ];
 function syncJourney(code) {
   const j = JOURNEYS[S.jr || 0];
@@ -224,7 +228,7 @@ function go(code) {
 function step(d) { const L = local(), i = L.findIndex(s => s.code === S.cur); go(L[(i + d + L.length) % L.length].code); }
 function toggleDrawer() { $('#pv-drawer').classList.toggle('open'); document.body.classList.remove('tb-open'); }
 function toggleNotes() { S.notes = !S.notes; document.body.classList.toggle('notes-on', S.notes); render(); }
-const GROUPS = { index: ['Tổng quan'], crm: ['CRM Hub (web)', 'Thành viên app (web)'], remkt: ['Re-MKT (web)'], mem: ['App khách hàng', 'Máy quầy'] };
+const GROUPS = { index: ['Tổng quan'], crm: ['CRM Hub (web)', 'Thành viên app (web)', 'Hợp đồng Tiktak (web)'], remkt: ['Re-MKT (web)'], mem: ['App khách hàng', 'Máy quầy'] };
 function renderDrawer() {
   const item = s => `<div class="pv-item${s.code === S.cur ? ' cur' : ''}" onclick="go('${s.code}');toggleDrawer()"><span class="pv-code">${s.code}</span><div class="pv-t">${s.name}</div></div>`;
   let h = '';
@@ -288,13 +292,13 @@ setInterval(() => {
 /* ---------- Khách mẫu của app: Phạm Thu Trang ---------- */
 const TR = { n: 'Phạm Thu Trang', p: '0912 345 678', dob: '14/12/1995' };
 const TR_HIST = [
-  { t: 'Tích ở Tiktak Cơ sở 1', d: '02/12 · hoá đơn 01/12, phòng họp 2 giờ', a: 11100 },
-  { t: 'Dùng ở Tiktak Cơ sở 1', d: '01/12 · bạn đã bấm Đồng ý', a: -30000 },
-  { t: 'Tích ở Tiktak Cơ sở 1', d: '30/11 · hoá đơn 29/11, gói tháng', a: 12000 },
+  { t: 'Tích ở Tiktak 1', d: '02/12 · hoá đơn 01/12, phòng họp 2 giờ', a: 11100 },
+  { t: 'Dùng ở Tiktak 1', d: '01/12 · bạn đã bấm Đồng ý', a: -30000 },
+  { t: 'Tích ở Tiktak 1', d: '30/11 · hoá đơn 29/11, gói tháng', a: 12000 },
   { t: 'Tích ở Kite Nguyễn Trãi', d: '29/11 · hoá đơn 28/11', a: 880 },
   { t: 'Dùng ở Kite Nguyễn Trãi', d: '28/11 · bạn đã bấm Đồng ý', a: -20000 },
   { t: 'Bổ sung từ ảnh hoá đơn', d: '26/11 · Kite Nguyễn Trãi, hoá đơn 25/11', a: 1280 },
-  { t: 'Tích ở Tiktak Cơ sở 1', d: '25/11 · hoá đơn 24/11, Day Pass', a: 5400 },
+  { t: 'Tích ở Tiktak 1', d: '25/11 · hoá đơn 24/11, Day Pass', a: 5400 },
   { t: 'Chuyển điểm Kite cũ', d: '12/11 · điểm đã tích ở Kite trước khi có app', a: 105740 }
 ];
 const MIGRATED = 105740;
@@ -312,19 +316,32 @@ const initials = n => { const w = (n || '').trim().split(/\s+/); return ((w[0] |
 const MYOF = {
   b1g1: { u: 'kite', stub: 'KITE', st2: 'Mua 1<br>tặng 1', t: 'Mua 1 tặng 1 Cà phê muối', s: 'Hoá đơn có 1 Cà phê muối', to: '07/12/2026', short: 'Còn 3 ngày · đến 07/12', urg: 1,
     cond: 'Hoá đơn có ít nhất 1 Cà phê muối', how: 'Đọc SĐT ở quầy Kite. Thu ngân tặng thêm 1 Cà phê muối.', where: 'Mọi cửa hàng Kite', why: 'Quà Kite Coffee gửi khách quen lâu chưa ghé.', desc: 'Mua 1 Cà phê muối, được tặng thêm 1 Cà phê muối.', ipos: 'Thêm 1 Cà phê muối, giảm 39.000đ', val: 39000, hint: 'Kiểm tra hoá đơn có 1 Cà phê muối. Tặng thêm 1 Cà phê muối.' },
+  b4g1: { u: 'kite', stub: 'KITE', st2: 'Mua 4<br>tặng 1', t: 'Mua 4 tặng 1 đồ uống', s: 'Hoá đơn có từ 5 đồ uống', to: '31/12/2026', short: 'Đến 31/12',
+    cond: 'Một hoá đơn có 5 đồ uống: trả 4 ly, ly rẻ nhất miễn phí', how: 'Đọc SĐT ở quầy Kite khi gọi từ 5 đồ uống.', where: 'Mọi cửa hàng Kite', why: 'Ưu đãi thường xuyên của Kite cho thành viên app.', desc: 'Đi nhóm, gọi 5 đồ uống, trả tiền 4 ly.', ipos: 'Giảm giá ly rẻ nhất (35.000đ)', val: 35000, hint: 'Hoá đơn cần 5 đồ uống. Giảm giá ly rẻ nhất.' },
+  cake: { u: 'kite', stub: 'KITE', st2: 'Tặng<br>bánh', t: 'Mua Cà phê muối tặng Bánh croissant', s: 'Hoá đơn có 1 Cà phê muối', to: '18/12/2026', short: 'Đến 18/12',
+    cond: 'Hoá đơn có ít nhất 1 Cà phê muối', how: 'Đọc SĐT ở quầy Kite. Thu ngân tặng 1 Bánh croissant.', where: 'Mọi cửa hàng Kite', why: 'Ưu đãi thường xuyên của Kite cho thành viên app.', desc: 'Mua 1 Cà phê muối, được tặng 1 Bánh croissant.', ipos: 'Thêm 1 Bánh croissant, giảm 29.000đ', val: 29000, hint: 'Kiểm tra hoá đơn có Cà phê muối. Tặng 1 Bánh croissant.' },
+  bday: { u: 'kite', stub: 'KITE', st2: 'Sinh<br>nhật', t: 'Quà sinh nhật: tặng 1 đồ uống size L', s: 'Dùng trong tháng 12', to: '31/12/2026', short: 'Đến 31/12',
+    cond: 'Một đồ uống size L bất kỳ, dùng trong tháng sinh nhật', how: 'Đọc SĐT ở quầy Kite.', where: 'Mọi cửa hàng Kite', why: 'Chúc mừng sinh nhật 14/12 của bạn.', desc: 'Kite tặng bạn một đồ uống size L bất kỳ.', ipos: 'Thêm 1 đồ uống size L, giảm 45.000đ', val: 45000, hint: 'Tặng 1 đồ uống size L bất kỳ.' },
+  gift: { u: 'kite', stub: 'KITE', st2: 'Tặng<br>món', t: 'Tặng 1 Trà đào cam sả', s: 'Không cần mua kèm', to: '15/12/2026', short: 'Đến 15/12',
+    cond: 'Không cần mua kèm, dùng 1 lần', how: 'Đọc SĐT ở quầy Kite.', where: 'Mọi cửa hàng Kite', why: 'Quà Kite gửi thành viên app tháng 12.', desc: 'Một ly Trà đào cam sả miễn phí.', ipos: 'Thêm 1 Trà đào cam sả, giảm 45.000đ', val: 45000, hint: 'Tặng 1 Trà đào cam sả, không cần mua kèm.' },
+  kpts: { u: 'kite', stub: 'KITE', st2: '+10K<br>điểm', t: 'Hoá đơn từ 100.000đ tặng 10.000 điểm', s: 'Điểm cộng cùng hoá đơn', to: '18/12/2026', short: 'Đến 18/12',
+    cond: 'Hoá đơn Kite từ 100.000đ', how: 'Đọc SĐT ở quầy Kite. 10.000 điểm cộng từ 12:00 hôm sau, cùng điểm tích của hoá đơn.', where: 'Mọi cửa hàng Kite', why: 'Ưu đãi thường xuyên của Kite cho thành viên app.', desc: 'Tặng thêm 10.000 điểm, dùng như tiền ở Kite và Tiktak.', ipos: '', val: 0, pts: 10000, minBill: 100000, hint: 'Không giảm trên iPOS. Cộng 10.000 điểm khi nạp hoá đơn.' },
   dp: { u: 'tt', cross: 1, stub: 'TIKTAK', st2: 'Quà từ<br>Tiktak', t: 'Tặng 1 Day Pass cho khách Kite', s: 'Quà từ Tiktak · dùng 1 lần', to: '17/12/2026', short: 'Đến 17/12',
-    cond: 'Dùng 1 lần, dành cho khách Kite', how: 'Đọc SĐT ở quầy Tiktak khi đến.', where: 'Tiktak Cơ sở 1, Cơ sở 2', why: 'Bạn đã bật "Nhận ưu đãi từ các thương hiệu khác của VNGroup".', desc: 'Một ngày làm việc tại Tiktak, gồm chỗ ngồi, wifi, nước.', ipos: 'Tạo 1 Day Pass, giảm 180.000đ', val: 180000, book: 1, hint: 'Tặng 1 Day Pass trong ngày.' },
+    cond: 'Dùng 1 lần, dành cho khách Kite', how: 'Đọc SĐT ở quầy Tiktak khi đến.', where: 'Mọi cơ sở Tiktak', why: 'Bạn đã bật "Nhận ưu đãi từ các thương hiệu khác của VNGroup".', desc: 'Một ngày làm việc tại Tiktak, gồm chỗ ngồi, wifi, nước.', ipos: 'Tạo 1 Day Pass, giảm 180.000đ', val: 180000, book: 1, hint: 'Tặng 1 Day Pass trong ngày.' },
+  ref: { u: 'tt', stub: 'TIKTAK', st2: 'Voucher<br>500K', t: 'Voucher Tiktak 500.000đ', s: 'Quà giới thiệu bạn thuê chỗ', to: '04/03/2027', short: 'Đến 04/03/2027',
+    cond: 'Giảm 500.000đ trên một hoá đơn Tiktak', how: 'Đọc SĐT ở quầy Tiktak.', where: 'Mọi cơ sở Tiktak', why: 'Bạn giới thiệu Orbit Labs Việt Nam thuê văn phòng ở Heritage Westlake.', desc: 'Voucher Tiktak Award, không đổi ra tiền mặt.', ipos: 'Giảm 500.000đ', val: 500000, hint: 'Giảm 500.000đ trên hoá đơn.' },
   wel: { u: 'vng', stub: 'VNG 360', st2: '−10%', t: 'Quà chào mừng giảm 10%', s: 'Tối đa 50.000đ · Kite hoặc Tiktak', to: '12/12/2026', short: 'Đến 12/12',
     cond: 'Giảm 10% một hoá đơn, tối đa 50.000đ', how: 'Đọc SĐT ở quầy Kite hoặc Tiktak.', where: 'Mọi cửa hàng Kite và Tiktak', why: 'Quà khi bạn đăng ký app VNG 360.', desc: 'Giảm 10% cho một hoá đơn bất kỳ, tối đa 50.000đ.', ipos: '', val: 0, hint: 'Giảm 10%, tối đa 50.000đ.' }
 };
 function myOffers() {
-  let ks = S.fresh ? ['wel'] : ['b1g1', 'dp', 'wel'];
+  const bd = ['sched', 'run'].includes((campById('C3') || {}).st);
+  let ks = S.fresh ? ['wel'] : ['b1g1', 'b4g1', 'cake'].concat(bd ? ['bday'] : [], ['gift', 'kpts', 'dp', 'wel'], S.refPaid ? ['ref'] : []);
   if (!S.consent.cross) ks = ks.filter(k => !MYOF[k].cross);
   return ks.map(k => Object.assign({ k, used: !!(S.used || {})[k] }, MYOF[k], S.fresh && k === 'wel' ? { to: '03/01/2027', short: 'Đến 03/01' } : {}));
 }
 const NOTIF0 = [
   { t: 'Mua 1 tặng 1 Cà phê muối sắp hết hạn', d: 'Hôm nay 08:00 · còn 3 ngày, đến 07/12', go: "S.ofk='b1g1';go('A10')" },
-  { t: '+11.100 điểm từ Tiktak Cơ sở 1', d: '02/12 12:00 · hoá đơn 01/12', go: "go('A7')" },
+  { t: '+11.100 điểm từ Tiktak 1', d: '02/12 12:00 · hoá đơn 01/12', go: "go('A7')" },
   { t: 'Quà từ Tiktak: Tặng 1 Day Pass', d: '01/12 10:00 · dùng đến 17/12', go: "S.ofk='dp';go('A10')", cross: 1 }
 ];
 const myNotifs = () => (S.notif || []).concat(S.fresh ? [] : NOTIF0.filter(n => !n.cross || S.consent.cross));
@@ -336,7 +353,7 @@ const BRANDS0 = {
   kite: { n: 'Kite Coffee', art: 'kite', earn: 'Tích 2% mọi hoá đơn · dùng điểm', desc: 'Cà phê pha máy và đồ uống theo mùa. Tích 2% mọi hoá đơn, dùng điểm ở cả Kite và Tiktak.', show: true, pts: 'Có',
     stores: [['Kite · Nguyễn Trãi', '7:00–22:00'], ['Kite · Láng Hạ', '7:00–22:00'], ['Kite · Cầu Giấy', '7:00–21:30']], link: 'Chỉ đường', upd: '02/12/2026', cover: 'kite-cover.jpg' },
   tt: { n: 'Tiktak Co-working', art: 'tt', earn: 'Tích 3% dịch vụ lẻ, 1% gói tháng · dùng điểm', desc: 'Không gian làm việc chung: Day Pass, phòng họp, gói tháng. Tích và dùng điểm như ở Kite.', show: true, pts: 'Có',
-    stores: [['Tiktak · Cơ sở 1', '7:30–21:00'], ['Tiktak · Cơ sở 2', '7:30–21:00']], link: 'Đặt chỗ, đặt phòng họp', upd: '28/11/2026', cover: 'tiktak-cover.jpg' },
+    stores: [['Tiktak 1', '7:30–21:00'], ['Tiktak 2', '7:30–21:00'], ['Tiktak 3', '7:30–21:00'], ['Tiktak 5', '7:30–21:00'], ['Tiktak 6', '7:30–21:00'], ['Tiktak 8', '7:30–21:00'], ['Heritage Westlake', '7:30–21:00']], link: 'Đặt chỗ, đặt phòng họp', upd: '28/11/2026', cover: 'tiktak-cover.jpg' },
   resort: { n: 'Resort', art: 'resort', earn: 'Chưa tích điểm', desc: 'Khu nghỉ dưỡng của VNGroup. Xem phòng và đặt phòng trên web.', show: true, pts: 'Chưa',
     stores: [], link: 'Đặt phòng', upd: '28/11/2026', cover: 'resort-cover.jpg' }
 };
@@ -353,7 +370,12 @@ const SEGS0 = [
   { id: 'S2', name: 'Khách Kite sinh nhật tháng 12', n: 3102, desc: 'Kite · sinh nhật trong tháng 12', u: 'kite' },
   { id: 'S3', name: 'Khách Tiktak chưa từng mua Kite', n: 1917, desc: 'Tiktak · đã đồng ý nhận ưu đãi từ thương hiệu khác', u: 'kite', cross: 1 },
   { id: 'S4', name: 'Khách Tiktak dùng Day Pass 90 ngày', n: 1260, desc: 'Tiktak · mua Day Pass trong 90 ngày', u: 'tt' },
-  { id: 'S5', name: 'Khách Kite nhận ưu đãi từ Tiktak', n: 2875, desc: 'Kite · đã đồng ý nhận ưu đãi từ thương hiệu khác', u: 'tt', cross: 1 }
+  { id: 'S5', name: 'Khách Kite nhận ưu đãi từ Tiktak', n: 2875, desc: 'Kite · đã đồng ý nhận ưu đãi từ thương hiệu khác', u: 'tt', cross: 1 },
+  { id: 'S6', name: 'Khách Tiktak đã kết thúc hợp đồng từ 6 tháng', n: 342, desc: 'Tiktak · hợp đồng kết thúc trước 04/06/2026, không còn công nợ', u: 'tt' },
+  { id: 'S7', name: 'Hợp đồng Tiktak hết hạn trong 60 ngày', n: 128, desc: 'Tiktak · đang thuê, hết hạn đến 02/02/2027', u: 'tt' },
+  { id: 'S8', name: 'Gói trải nghiệm Tiktak sắp kết thúc', n: 46, desc: 'Tiktak · gói 1–3 tháng hết trong 10 ngày', u: 'tt' },
+  { id: 'S9', name: 'Khách thuê chỗ linh hoạt từ 3 tháng', n: 215, desc: 'Tiktak · đang thuê chỗ linh hoạt, đã thuê từ 3 tháng', u: 'tt' },
+  { id: 'S10', name: 'Khách Day Pass dùng từ 4 lần trong 90 ngày', n: 388, desc: 'Tiktak · mua Day Pass từ 4 lần, chưa có hợp đồng', u: 'tt' }
 ];
 const segs = () => (S.segs || []).concat(SEGS0);
 const segById = id => segs().find(s => s.id === id);
@@ -367,14 +389,18 @@ const OFFERS0 = [
   { id: 'O1', t: 'Mua 1 tặng 1 Cà phê muối', u: 'kite', c: 'Mua món', r: 'Tặng món', ex: 'Hết hạn sau 14 ngày · mỗi khách 1 lần', cost: 39000, camp: 'Kéo khách Kite quay lại tháng 12', pu: '7.362 / 612', st: 'run', tpl: 'b1g1' },
   { id: 'O2', t: 'Tặng 1 đồ uống size L dịp sinh nhật', u: 'kite', c: 'Theo dịp: sinh nhật', r: 'Tặng món', ex: 'Dùng trong tháng sinh nhật · mỗi khách 1 lần', cost: 45000, camp: 'Sinh nhật tháng 12', pu: '— / —', st: 'wait', tpl: 'bday' },
   { id: 'O3', t: 'Hoá đơn từ 100.000đ giảm 20%, tối đa 50.000đ', u: 'kite', c: 'Hoá đơn từ', r: 'Giảm %', ex: 'Hết hạn sau 7 ngày', cost: 25000, camp: 'Chào tháng 11', pu: '9.840 / 1.027', st: 'done', tpl: 'bill' },
-  { id: 'O4', t: 'Mua Cà phê muối tặng Bánh croissant', u: 'kite', c: 'Mua món', r: 'Tặng món khác', ex: 'Hết hạn sau 14 ngày', cost: 29000, camp: '—', pu: '— / —', st: 'draft', tpl: 'cake' },
+  { id: 'O4', t: 'Mua Cà phê muối tặng Bánh croissant', u: 'kite', c: 'Mua món', r: 'Tặng món khác', ex: 'Hết hạn sau 14 ngày · mỗi khách 1 lần', cost: 29000, camp: 'Ưu đãi thường xuyên', pu: '4.120 / 377', st: 'run', tpl: 'cake' },
+  { id: 'O10', t: 'Mua 4 tặng 1 đồ uống', u: 'kite', c: 'Mua món', r: 'Tặng món', ex: 'Trong một hoá đơn · tặng ly rẻ nhất · đến 31/12', cost: 35000, camp: 'Ưu đãi thường xuyên', pu: '6.950 / 241', st: 'run', tpl: 'b4g1' },
+  { id: 'O11', t: 'Tặng 1 Trà đào cam sả', u: 'kite', c: 'Không điều kiện', r: 'Tặng món', ex: 'Hết hạn sau 14 ngày · mỗi khách 1 lần', cost: 45000, camp: 'Quà thành viên tháng 12', pu: '3.400 / 529', st: 'run', tpl: 'gift' },
+  { id: 'O12', t: 'Hoá đơn từ 100.000đ tặng 10.000 điểm', u: 'kite', c: 'Hoá đơn từ', r: 'Tặng điểm', ex: 'Hết hạn sau 14 ngày · điểm cộng cùng hoá đơn', cost: 10000, camp: 'Ưu đãi thường xuyên', pu: '6.950 / 802', st: 'run', tpl: 'kpts' },
   { id: 'O5', t: 'Tặng 1 Bạc xỉu lần đầu ghé Kite', u: 'kite', cross: 1, c: 'Theo dịp: lần đầu đến Kite', r: 'Tặng món', ex: 'Ưu đãi chéo · dùng đến 31/12', cost: 35000, camp: 'Khách Tiktak ghé thử Kite', pu: '1.840 / 148', st: 'run', tpl: 'firstk' },
   { id: 'O6', t: 'Giảm 50.000đ Day Pass', u: 'tt', c: 'Mua dịch vụ', r: 'Giảm tiền', ex: 'Hết hạn sau 14 ngày', cost: 50000, camp: 'Day Pass cuối năm', pu: '— / —', st: 'draft', tpl: 'dp50' },
   { id: 'O7', t: 'Tặng 1 Day Pass cho khách Kite', u: 'tt', cross: 1, c: 'Không điều kiện', r: 'Tặng dịch vụ', ex: 'Ưu đãi chéo · mỗi khách 1 lần · đến 17/12', cost: 180000, camp: 'Khách Kite thử Tiktak', pu: '2.760 / 86', st: 'run', tpl: 'dpfree' },
+  { id: 'O9', t: 'Phòng họp giảm 20% giá niêm yết', u: 'tt', c: 'Mua dịch vụ', r: 'Giảm %', ex: 'Áp dụng mọi cơ sở · mỗi lần đặt phòng', cost: 80000, camp: 'Chính sách 2026', pu: '— / 312', st: 'run', tpl: 'room20' },
   { id: 'O8', t: 'Gói tháng tặng 200.000 điểm', u: 'tt', c: 'Mua dịch vụ', r: 'Tặng điểm', ex: 'Hết hạn sau 30 ngày', cost: 200000, camp: '—', pu: '— / —', st: 'draft', tpl: 'pts' }
 ];
 const offers = () => (S.lib || []).concat(OFFERS0);
-const offerById = id => offers().find(o => o.id === id);
+const offerById = id => offers().find(o => o.id === id) || (typeof progOffer === 'function' ? progOffer(id) : undefined);
 const CAMPS0 = [
   { id: 'C1', n: 'Kéo khách Kite quay lại tháng 12', u: 'kite', seg: 'S1', of: 'O1', st: 'run', d: '28/11 – 07/12', sent: 7362, used: 612, rev: 41300000, cost: 23868000, zns: 6342, m: '12', date: '28/11/2026', time: '10:00', until: '07/12/2026', ch: { push: true, zns: true } },
   { id: 'C2', n: 'Khách Tiktak ghé thử Kite', u: 'kite', cross: 1, seg: 'S3', of: 'O5', st: 'run', d: '01/12 – 31/12', sent: 1840, used: 148, rev: 7900000, cost: 5180000, zns: 0, m: '12', newc: 131, date: '01/12/2026', time: '10:00', until: '31/12/2026', ch: { push: true, zns: false } },
@@ -385,14 +411,15 @@ const CAMPS0 = [
 ];
 const camps = () => (S.camps || []).concat(CAMPS0).map(c => Object.assign({}, c, (S.campSt || {})[c.id] ? { st: S.campSt[c.id] } : {}));
 const campById = id => camps().find(c => c.id === id);
-function setCampSt(id, st) { const own = (S.camps || []).find(c => c.id === id); if (own) own.st = st; else S.campSt[id] = st; }
+function setCampSt(id, st) { const own = (S.camps || []).find(c => c.id === id); if (own) own.st = st; else S.campSt[id] = st;
+  if (id === 'C3' && st === 'sched' && !(S.notif || []).some(n => n.t.startsWith('Quà sinh nhật'))) notify('Quà sinh nhật từ Kite: tặng 1 đồ uống size L', 'Vừa xong · dùng đến 31/12', "S.ofk='bday';go('A10')"); }
 const APPROVER = { kite: ['Nguyễn Thu Hà', 'Quản lý đơn vị Kite'], tt: ['Trần Minh Đức', 'Quản lý đơn vị Tiktak'] };
 
 /* ---------- Yêu cầu bổ sung điểm ---------- */
 const REQS = [
   { id: 'r1', n: 'Nguyễn Minh Anh', st: 'Kite · Láng Hạ', d: '03/12/2026 17:05', no: 'KLH-031226-0162', amt: 95000, why: 'Cửa hàng chưa nạp file ngày 03/12', k: 'o', hint: 'Sẽ tự khớp khi cửa hàng nạp file. Có thể để chờ, không cần duyệt tay.' },
   { id: 'r2', n: 'Hoàng Gia Huy', st: 'Kite · Nguyễn Trãi', d: '02/12/2026 08:05', no: 'Không đọc được', amt: 64000, why: 'Ảnh mờ, không đọc được số hoá đơn', k: 'o', hint: 'Đối chiếu giờ và số tiền với file: có 1 hoá đơn 64.000đ lúc 08:05 không có SĐT. Khả năng cao là của khách.' },
-  { id: 'r3', n: 'Đặng Mai Phương', st: 'Tiktak · Cơ sở 1', d: '30/11/2026 10:00', no: 'TT1-301126-022', amt: 400000, why: 'Hoá đơn này đã tích cho SĐT khác', k: 'r', hint: 'Hoá đơn đã cộng điểm cho 0903 xxx 451. Nên từ chối.' },
+  { id: 'r3', n: 'Đặng Mai Phương', st: 'Tiktak 1', d: '30/11/2026 10:00', no: 'TT1-301126-022', amt: 400000, why: 'Hoá đơn này đã tích cho SĐT khác', k: 'r', hint: 'Hoá đơn đã cộng điểm cho 0903 xxx 451. Nên từ chối.' },
   { id: 'r4', n: 'Đỗ Khánh Linh', st: 'Kite · Nguyễn Trãi', d: '29/11/2026 19:40', no: 'KNT-291126-0311', amt: 52000, why: 'Hoá đơn có trong file, không có SĐT', k: 'b', hint: 'Số hoá đơn, giờ, số tiền khớp với file. Duyệt để cộng điểm.' }
 ];
 const reqPts = r => Math.round(r.amt * (r.st.startsWith('Kite') ? .02 : .03));
@@ -509,10 +536,10 @@ const STORES = [
       ['KLH-031226-0175', '17:40', '', '', 52000, 52000, '', 'np']] },
   { n: 'Kite · Cầu Giấy', u: 'kite', st: 'oooooom', f: 'hoa-don-kite-cau-giay-03-12.xlsx', inv: 276, tot: 21940000, mem: 112, pts: 178080, ph: 61, off: 12,
     rows: [['KCG-031226-0088', '08:50', '0983 402 115', 'Trịnh Hải Nam', 64000, 64000, '', 1280], ['KCG-031226-0102', '09:30', '0961 118 245', 'Mạc Văn Toàn', 45000, 45000, '', 'nm'], ['KCG-031226-0110', '10:05', '', '', 90000, 90000, '', 'np']] },
-  { n: 'Tiktak · Cơ sở 1', u: 'tt', st: 'ooooooo', f: 'hoa-don-tiktak-co-so-1-03-12.xlsx', at: '08:20 04/12', inv: 64, tot: 14520000, mem: 29, pts: 201300, ph: 18, off: 6,
+  { n: 'Tiktak 1', u: 'tt', st: 'ooooooo', f: 'hoa-don-tiktak-co-so-1-03-12.xlsx', at: '08:20 04/12', inv: 64, tot: 14520000, mem: 29, pts: 201300, ph: 18, off: 6,
     rows: [['TT1-031226-011', '08:05', '0962 330 718', 'Ngô Thảo Vy', 180000, 180000, '', 5400, 'Day Pass · 3%'], ['TT1-031226-014', '09:10', '0939 515 024', 'Phạm Gia Bảo', 2400000, 2400000, '', 24000, 'Gói tháng · 1%'],
       ['TT1-031226-021', '15:30', '0915 662 870', 'Vũ Hoài An', 180000, 0, 'o:Tặng 1 Day Pass cho khách Kite', 0], ['TT1-031226-024', '16:10', '', '', 400000, 400000, '', 'np']] },
-  { n: 'Tiktak · Cơ sở 2', u: 'tt', st: 'oolnooo', f: 'hoa-don-tiktak-co-so-2-03-12.xlsx', at: '08:55 04/12', inv: 41, tot: 8960000, mem: 17, pts: 118200, ph: 12, off: 3,
+  { n: 'Tiktak 2', u: 'tt', st: 'oolnooo', f: 'hoa-don-tiktak-co-so-2-03-12.xlsx', at: '08:55 04/12', inv: 41, tot: 8960000, mem: 17, pts: 118200, ph: 12, off: 3,
     rows: [['TT2-031226-007', '09:00', '0916 774 230', 'Hồ Ngọc Mai', 100000, 100000, '', 3000, 'Half-day Pass · 3%'], ['TT2-031226-009', '13:15', '', '', 180000, 180000, '', 'np']] }
 ];
 const upDay = i => (S.up || []).includes(i) ? 'l' : STORES[i].st.slice(-1);
@@ -611,12 +638,12 @@ scr({ code: 'C6', sys: 'web', grp: 'CRM Hub (web)', name: 'Danh sách khách + b
     </tbody></table></div>${segDialog()}`; } });
 
 /* ---------- Hồ sơ khách ---------- */
-const TR_BUY = [['03/12 08:15', 'kite', 'Nguyễn Trãi', 85000, '', 1700, 'Dùng được từ 12:00 04/12'], ['01/12 13:30', 'tt', 'Cơ sở 1 · phòng họp 2 giờ', 400000, 'p:30000', 11100],
-  ['29/11 10:00', 'tt', 'Cơ sở 1 · gói tháng', 1200000, '', 12000], ['28/11 09:05', 'kite', 'Nguyễn Trãi', 64000, 'p:20000', 880],
-  ['25/11 08:40', 'kite', 'Nguyễn Trãi', 64000, '', 1280, 'Bổ sung từ ảnh hoá đơn'], ['24/11 14:12', 'tt', 'Cơ sở 1 · Day Pass', 180000, '', 5400]];
+const TR_BUY = [['03/12 08:15', 'kite', 'Nguyễn Trãi', 85000, '', 1700, 'Dùng được từ 12:00 04/12'], ['01/12 13:30', 'tt', 'Tiktak 1 · phòng họp 2 giờ', 400000, 'p:30000', 11100],
+  ['29/11 10:00', 'tt', 'Tiktak 1 · gói tháng', 1200000, '', 12000], ['28/11 09:05', 'kite', 'Nguyễn Trãi', 64000, 'p:20000', 880],
+  ['25/11 08:40', 'kite', 'Nguyễn Trãi', 64000, '', 1280, 'Bổ sung từ ảnh hoá đơn'], ['24/11 14:12', 'tt', 'Tiktak 1 · Day Pass', 180000, '', 5400]];
 function buysOf(c) {
   if (c.id === 'KH-000101') return TR_BUY;
-  const st = { kite: ['Nguyễn Trãi', 'Láng Hạ', 'Cầu Giấy'], tt: ['Cơ sở 1', 'Cơ sở 2'] }, amt = { kite: [59000, 45000, 78000], tt: [180000, 400000, 100000] }, [dd, mm] = c.last.split('/').map(Number);
+  const st = { kite: ['Nguyễn Trãi', 'Láng Hạ', 'Cầu Giấy'], tt: ['Tiktak 1', 'Tiktak 2'] }, amt = { kite: [59000, 45000, 78000], tt: [180000, 400000, 100000] }, [dd, mm] = c.last.split('/').map(Number);
   return [0, 1, 2].map(i => { const u = c.u[i % c.u.length], d = new Date(Date.UTC(2026, mm - 1, dd - i * 9)), a = amt[u][i];
     return [`${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`, u, st[u][i % st[u].length], a, '', c.app === 'none' ? 0 : Math.round(a * (u === 'kite' ? .02 : .03))]; });
 }
@@ -714,7 +741,7 @@ function campErr(step) {
   const c = S.camp, sg = segById(c.seg);
   if (step >= 1 && !sg) return 'Chọn một tập khách.';
   if (step >= 2 && !offerById(c.offer)) return 'Chọn một ưu đãi.';
-  if (step >= 3 && !c.ch.push && !c.ch.zns) return 'Chọn ít nhất một kênh gửi.';
+  if (step >= 3 && !c.ch.push && !c.ch.zns && !c.ch.sales) return 'Chọn ít nhất một kênh gửi.';
   if (step >= 3 && !okTime(c.time)) return 'Giờ gửi phải trong khung 8:00–21:00.';
   return '';
 }
@@ -755,17 +782,20 @@ scr({ code: 'R2', sys: 'web', grp: 'Re-MKT (web)', name: 'Tạo campaign · 1. T
     ${navBtns('R1', 1)}`; } });
 
 scr({ code: 'R3', sys: 'web', grp: 'Re-MKT (web)', name: 'Tạo campaign · 2. Ưu đãi', f: ['F6', 'F8'], nav: 'R1', user: MKT,
-  render: () => { const c = S.camp, cross = !!(segById(c.seg) || {}).cross, list = offers().filter(o => o.u === c.unit && !!o.cross === cross && o.st !== 'gone'), o = offerById(c.offer);
+  render: () => { const c = S.camp, cross = !!(segById(c.seg) || {}).cross, list = offers().filter(o => o.u === c.unit && !!o.cross === cross && o.st !== 'gone'), o = offerById(c.offer), pl = c.unit === 'tt' && !cross ? appProgs().map(p => progOffer(p.id)) : [];
+    const ofRow = x => `<div class="pick radio${c.offer === x.id ? ' on' : ''}" onclick="S.camp.offer='${x.id}';S.camp.ch.sales=${!!x.prog};S.cErr='';render()"><span class="ck"></span><div style="flex:1"><b style="font-weight:600">${esc(x.t)}</b>${x.mine ? ' <span class="tag b">Vừa tạo</span>' : ''}<div class="small muted">${esc(x.prog ? x.sum : x.ex)}</div></div><span class="typ">${x.c} → ${x.r}</span></div>`;
     return crumb(['Re-MKT', 'R1'], 'Tạo campaign') + head('Tạo campaign', campTitle()) + stepsBar(2) + `
     <div class="grid" style="grid-template-columns:minmax(0,1fr) 340px;align-items:start"><div class="card">
       <div class="row" style="margin-bottom:10px"><label style="font-weight:600">${cross ? 'Ưu đãi chéo' : 'Ưu đãi'} của ${UN[c.unit]} (chọn một)</label><span class="sp"></span><button class="lk" onclick="newOffer('R3')">+ Tạo ưu đãi mới</button></div>
-      ${list.length ? list.map(x => `<div class="pick radio${c.offer === x.id ? ' on' : ''}" onclick="S.camp.offer='${x.id}';S.cErr='';render()"><span class="ck"></span><div style="flex:1"><b style="font-weight:600">${esc(x.t)}</b>${x.mine ? ' <span class="tag b">Vừa tạo</span>' : ''}<div class="small muted">${esc(x.ex)}</div></div><span class="typ">${x.c} → ${x.r}</span></div>`).join('') : '<p class="muted">Chưa có ưu đãi phù hợp. Bấm "Tạo ưu đãi mới".</p>'}</div>
+      ${list.length ? list.map(ofRow).join('') : '<p class="muted">Chưa có ưu đãi phù hợp. Bấm "Tạo ưu đãi mới".</p>'}
+      ${pl.length ? `<div class="row" style="margin:18px 0 10px"><label style="font-weight:600">Chương trình thuê chỗ, văn phòng</label><span class="sp"></span><button class="lk" onclick="go('R12')">Xem chương trình</button></div>${pl.map(ofRow).join('')}` : ''}</div>
       <div class="card"><h3>Khách sẽ thấy</h3>${o ? `<div class="vt"><div class="stub ${o.u}">${UNAME[o.u]}</div><div class="body"><b>${esc(o.t)}</b><span>${esc(o.ex)}</span></div></div>` : '<p class="muted mb0">Chọn một ưu đãi.</p>'}
-      <p class="small muted mt16 mb0">Ưu đãi gắn với SĐT khách. Tại quầy, thu ngân nhập SĐT là thấy ưu đãi, khách không phải nhớ mã.</p></div></div>
+      <p class="small muted mt16 mb0">${o && o.prog ? 'Chương trình hiện trong trang Tiktak của app, khách bấm Đăng ký tư vấn. Sales áp khi ký hợp đồng.' : 'Ưu đãi gắn với SĐT khách. Tại quầy, thu ngân nhập SĐT là thấy ưu đãi, khách không phải nhớ mã.'}</p></div></div>
     ${navBtns('R2', 2)}`; } });
 
 function znsText(c) {
   const o = offerById(c.offer) || { t: 'ưu đãi' }, un = UNAME[c.unit];
+  if (o.prog) { const p = progById(c.offer); return `<b>{Tên khách}</b> ơi, Tiktak có ưu đãi <b>${esc(p.sh)}</b>: ${esc(p.desc)} Áp dụng ${periodT(p).toLowerCase()}. Bấm để đăng ký tư vấn.`; }
   return c.offer === 'O2' ? `Chúc mừng sinh nhật <b>{Tên khách}</b>! ${un} tặng bạn <b>1 đồ uống size L</b>, dùng đến <b>${c.until}</b> tại mọi cửa hàng ${un}.`
     : `<b>{Tên khách}</b> ơi, ${un} gửi bạn ưu đãi <b>${esc(o.t)}</b>, dùng đến <b>${c.until}</b> tại mọi ${c.unit === 'tt' ? 'cơ sở' : 'cửa hàng'} ${un}.`;
 }
@@ -777,12 +807,13 @@ scr({ code: 'R4', sys: 'web', grp: 'Re-MKT (web)', name: 'Tạo campaign · 3. K
       <div class="card"><h3>Kênh gửi</h3>
         ${ch('push', 'Thông báo trong app', 'Khách đã cài app · không mất phí', r.app)}
         ${ch('zns', 'Tin Zalo', cross ? 'Ưu đãi chéo chỉ gửi trong app' : 'Khách chưa cài app · có phí mỗi tin · kèm link tải app', r.zns, cross)}
+        ${(offerById(c.offer) || {}).prog ? ch('sales', 'Giao danh sách cho Sales gọi', 'Sales Tiktak gọi tư vấn · danh sách hiện ở CRM Hub, Hợp đồng Tiktak', r.total) : ''}
       </div>
       <div class="card"><h3>Lịch gửi</h3><div class="grid g3"><div class="fld mb0"><label>Ngày gửi</label><input id="cDate" class="inp" value="${esc(c.date)}" oninput="S.camp.date=this.value"></div><div class="fld mb0"><label>Giờ gửi</label><input id="cTime" class="inp${badT ? ' bad' : ''}" value="${esc(c.time)}" oninput="S.camp.time=this.value;render()"></div><div class="fld mb0"><label>Ưu đãi dùng đến</label><input id="cUntil" class="inp" value="${esc(c.until)}" oninput="S.camp.until=this.value;render()"></div></div><p class="small mt8 mb0 ${badT ? 'perr' : 'muted'}">Chỉ gửi trong khung 8:00–21:00.</p></div>
     </div>
     <div class="card"><h3>Nội dung tin</h3>
       <div style="background:#EEF3FB;border-radius:10px;padding:14px;font-size:13px;line-height:1.55">
-        <b style="color:#0068FF">${UN[c.unit]}</b> · ${c.ch.zns && !cross ? 'tin Zalo' : 'thông báo trong app'}<br><br>${znsText(c)}<br><br>Khi thanh toán, chỉ cần đọc số điện thoại.<br><br><span style="display:block;text-align:center;background:#0068FF;color:#fff;border-radius:6px;padding:8px">${cross ? 'Xem ưu đãi trong app' : 'Tải app VNG 360 để xem ưu đãi'}</span></div>
+        <b style="color:#0068FF">${UN[c.unit]}</b> · ${c.ch.zns && !cross ? 'tin Zalo' : 'thông báo trong app'}<br><br>${znsText(c)}<br><br>${(offerById(c.offer) || {}).prog ? 'Sales Tiktak sẽ gọi tư vấn nếu bạn quan tâm.' : 'Khi thanh toán, chỉ cần đọc số điện thoại.'}<br><br><span style="display:block;text-align:center;background:#0068FF;color:#fff;border-radius:6px;padding:8px">${cross ? 'Xem ưu đãi trong app' : (offerById(c.offer) || {}).prog ? 'Đăng ký tư vấn' : 'Tải app VNG 360 để xem ưu đãi'}</span></div>
       <p class="small muted mt8 mb0">Tin Zalo theo mẫu đã đăng ký với Zalo, chỉ thay phần trong ngoặc. Thông báo trong app dùng cùng nội dung.</p></div></div>
     ${navBtns('R3', 3)}`; } });
 
@@ -792,8 +823,8 @@ function campSummary(c) {
   <dt>Campaign</dt><dd><b style="font-weight:600">${esc(c.name || c.n)}</b></dd><dt>Đơn vị</dt><dd>${UN[c.unit || c.u]}</dd>
   <dt>Tập khách</dt><dd>${esc(sg ? sg.name : c.segn || '—')}${sg ? ` · gửi ${fmt(total)} khách (đã loại ${fmt(r.n - r.total)})` : ''}</dd>
   <dt>Ưu đãi</dt><dd>${esc(o.t || '—')} ${o.c ? `<span class="typ">${o.c} → ${o.r}</span>` : ''}</dd>
-  <dt>Kênh</dt><dd>${[c.ch.push ? `Thông báo trong app ${fmt(push)}` : '', zns ? `Tin Zalo ${fmt(zns)} tin` : ''].filter(Boolean).join(' · ')}</dd><dt>Gửi lúc</dt><dd>${c.time} ${c.date} · ưu đãi dùng đến ${c.until}</dd>
-  <dt>Chi phí ưu đãi ước tính</dt><dd>${o.cost ? `${money(use * o.cost)} nếu 10% khách dùng (${fmt(use)} × ${money(o.cost)})` : '—'}${zns ? `<br><span class="small muted">Chưa gồm phí ${fmt(zns)} tin Zalo theo đơn giá hợp đồng.</span>` : ''}</dd>
+  <dt>Kênh</dt><dd>${[c.ch.push ? `Thông báo trong app ${fmt(push)}` : '', zns ? `Tin Zalo ${fmt(zns)} tin` : '', c.ch.sales && o.prog ? `Sales gọi ${fmt(r.total)} khách` : ''].filter(Boolean).join(' · ')}</dd><dt>Gửi lúc</dt><dd>${c.time} ${c.date} · ưu đãi dùng đến ${c.until}</dd>
+  <dt>Chi phí ưu đãi ước tính</dt><dd>${o.prog ? `Tính theo hợp đồng ký được: ${esc(o.sum)}` : o.cost ? `${money(use * o.cost)} nếu 10% khách dùng (${fmt(use)} × ${money(o.cost)})` : '—'}${zns ? `<br><span class="small muted">Chưa gồm phí ${fmt(zns)} tin Zalo theo đơn giá hợp đồng.</span>` : ''}</dd>
   ${sg && sg.cross ? `<dt>Báo cho</dt><dd>${APPROVER[(c.unit || c.u) === 'kite' ? 'tt' : 'kite'][0]} (${APPROVER[(c.unit || c.u) === 'kite' ? 'tt' : 'kite'][1]}) được báo khi campaign gửi cho khách của đơn vị mình.</dd>` : ''}</dl></div>`;
 }
 scr({ code: 'R5', sys: 'web', grp: 'Re-MKT (web)', name: 'Tạo campaign · 4. Xem lại và gửi duyệt', f: ['F6'], nav: 'R1', user: MKT,
@@ -811,7 +842,7 @@ scr({ code: 'R6', sys: 'web', grp: 'Re-MKT (web)', name: 'Duyệt campaign', f: 
 const CRES = {
   C1: { reach: 7105, view: 3920, inst: 214, ch: [['Thông báo app', 1020, 702, 161], ['Tin Zalo', 6342, 3218, 451]], stores: [['Kite · Nguyễn Trãi', 288], ['Kite · Láng Hạ', 203], ['Kite · Cầu Giấy', 121]], unitc: 'ly tặng × 39.000đ', day: 'đang ở ngày 7/10' },
   C2: { reach: 1822, view: 1190, inst: 0, ch: [['Thông báo app', 1840, 1190, 148]], stores: [['Kite · Nguyễn Trãi', 71], ['Kite · Láng Hạ', 49], ['Kite · Cầu Giấy', 28]], unitc: 'ly tặng × 35.000đ', day: 'đang ở ngày 4/31' },
-  C6: { reach: 2731, view: 1530, inst: 0, ch: [['Thông báo app', 2760, 1530, 86]], stores: [['Tiktak · Cơ sở 1', 54], ['Tiktak · Cơ sở 2', 32]], unitc: 'Day Pass × 180.000đ', day: 'đang ở ngày 4/17' }
+  C6: { reach: 2731, view: 1530, inst: 0, ch: [['Thông báo app', 2760, 1530, 86]], stores: [['Tiktak 1', 54], ['Tiktak 2', 32]], unitc: 'Day Pass × 180.000đ', day: 'đang ở ngày 4/17' }
 };
 scr({ code: 'R7', sys: 'web', grp: 'Re-MKT (web)', name: 'Kết quả campaign đang chạy', f: ['F7', 'F10'], nav: 'R1', user: MKT,
   render: () => { const c = campById(CRES[S.campSel] ? S.campSel : 'C1'), d = CRES[c.id], o = offerById(c.of), run = c.st === 'run', mx = Math.max(...d.stores.map(x => x[1]));
@@ -835,9 +866,9 @@ scr({ code: 'R7', sys: 'web', grp: 'Re-MKT (web)', name: 'Kết quả campaign �
 
 /* ---------- Thư viện ưu đãi + dựng ưu đãi ---------- */
 const MATRIX = [
-  ['Không điều kiện', ['Giảm 10% cho mọi hoá đơn', 'Giảm 20.000đ', 'Tặng 1 Day Pass', 'Tặng 5.000 điểm khi cài app']],
-  ['Hoá đơn từ X đồng', ['Từ 100.000đ giảm 20%', 'Từ 150.000đ giảm 30.000đ', 'Từ 200.000đ tặng 1 bánh', 'Từ 300.000đ tặng 10.000 điểm']],
-  ['Mua món / dịch vụ', ['Mua Day Pass giảm 15%', 'Mua Day Pass giảm 50.000đ', 'Mua 1 tặng 1; mua cà phê tặng bánh', 'Gói tháng tặng 200.000 điểm']],
+  ['Không điều kiện', ['Giảm 10% cho mọi hoá đơn', 'Giảm 20.000đ', 'Tặng 1 Trà đào cam sả; tặng 1 Day Pass', 'Tặng 5.000 điểm khi cài app']],
+  ['Hoá đơn từ X đồng', ['Từ 100.000đ giảm 20%', 'Từ 150.000đ giảm 30.000đ', 'Từ 200.000đ tặng 1 bánh', 'Từ 100.000đ tặng 10.000 điểm']],
+  ['Mua món / dịch vụ', ['Mua Day Pass giảm 15%', 'Mua Day Pass giảm 50.000đ', 'Mua 1 tặng 1; mua 4 tặng 1; mua cà phê tặng bánh', 'Gói tháng tặng 200.000 điểm']],
   ['Theo dịp (sinh nhật, lần đầu, quay lại)', ['Sinh nhật giảm 30%', 'Quay lại sau 60 ngày giảm 25.000đ', 'Sinh nhật tặng ly size L; lần đầu tặng Bạc xỉu', 'Lần đầu đến Tiktak tặng 20.000 điểm']]
 ];
 scr({ code: 'R8', sys: 'web', grp: 'Re-MKT (web)', name: 'Thư viện ưu đãi', f: ['F8', 'A'], user: MKT,
@@ -852,10 +883,13 @@ scr({ code: 'R8', sys: 'web', grp: 'Re-MKT (web)', name: 'Thư viện ưu đãi'
     ${list.length ? list.map(o => `<tr class="click" onclick="editOffer('${o.id}')"><td><b style="font-weight:500">${esc(o.t)}</b>${o.cross ? ' <span class="tag v">Chéo</span>' : ''}${o.mine ? ' <span class="tag b">Mới</span>' : ''}</td><td>${uTag(o.u)}</td><td>${o.c}</td><td><span class="typ">${o.r}</span></td><td>${esc(o.camp)}</td><td class="num">${o.pu}</td><td>${o.st === 'draft' ? '<span class="tag">Chưa dùng</span>' : stTag(o.st)}</td></tr>`).join('') : '<tr><td colspan="7" class="muted" style="text-align:center;padding:30px">Không có ưu đãi khớp.</td></tr>'}
     </tbody></table></div>`; } });
 
-const ITEMS = { kite: [['Cà phê muối', 39000], ['Bạc xỉu', 35000], ['Trà đào cam sả', 45000], ['Bánh croissant', 29000], ['Đồ uống size L bất kỳ', 45000]], tt: [['Day Pass', 180000], ['Half-day Pass', 100000], ['Phòng họp 2 giờ', 400000], ['Combo Work & Coffee', 150000], ['Gói tháng Hot Desk', 2400000]] };
+const ITEMS = { kite: [['Cà phê muối', 39000], ['Bạc xỉu', 35000], ['Trà đào cam sả', 45000], ['Bánh croissant', 29000], ['Đồ uống bất kỳ', 35000], ['Đồ uống size L bất kỳ', 45000]], tt: [['Day Pass', 180000], ['Half-day Pass', 100000], ['Phòng họp 2 giờ', 400000], ['Combo Work & Coffee', 150000], ['Gói tháng Hot Desk', 2400000]] };
 const UNAME = { kite: 'Kite', tt: 'Tiktak' };
 const OF0 = { unit: 'kite', cond: 'item', rew: 'item', buyItem: 'Cà phê muối', buyQty: 1, minBill: 100000, occ: 'birthday', getItem: 'Cà phê muối', getQty: 1, pct: 20, cap: 50000, amt: 30000, pts: 20000, limit: 500, days: 14, perCus: 1 };
 const TPL = { b1g1: { unit: 'kite', cond: 'item', buyItem: 'Cà phê muối', buyQty: 1, rew: 'item', getItem: 'Cà phê muối', getQty: 1 },
+  b4g1: { unit: 'kite', cond: 'item', buyItem: 'Đồ uống bất kỳ', buyQty: 4, rew: 'item', getItem: 'Đồ uống bất kỳ', getQty: 1, days: 30 },
+  gift: { unit: 'kite', cond: 'none', rew: 'item', getItem: 'Trà đào cam sả', getQty: 1 },
+  kpts: { unit: 'kite', cond: 'bill', minBill: 100000, rew: 'pts', pts: 10000 },
   cake: { unit: 'kite', cond: 'item', buyItem: 'Cà phê muối', buyQty: 1, rew: 'item', getItem: 'Bánh croissant', getQty: 1 },
   bday: { unit: 'kite', cond: 'occ', occ: 'birthday', rew: 'item', getItem: 'Đồ uống size L bất kỳ', getQty: 1, days: 30 },
   bill: { unit: 'kite', cond: 'bill', minBill: 100000, rew: 'pct', pct: 20, cap: 50000, days: 7 },
@@ -863,7 +897,8 @@ const TPL = { b1g1: { unit: 'kite', cond: 'item', buyItem: 'Cà phê muối', bu
   first: { unit: 'tt', cond: 'occ', occ: 'first', rew: 'item', getItem: 'Day Pass', getQty: 1 },
   firstk: { unit: 'kite', cond: 'occ', occ: 'first', rew: 'item', getItem: 'Bạc xỉu', getQty: 1 },
   dp50: { unit: 'tt', cond: 'item', buyItem: 'Day Pass', buyQty: 1, rew: 'amt', amt: 50000 },
-  dpfree: { unit: 'tt', cond: 'none', rew: 'item', getItem: 'Day Pass', getQty: 1 } };
+  dpfree: { unit: 'tt', cond: 'none', rew: 'item', getItem: 'Day Pass', getQty: 1 },
+  room20: { unit: 'tt', cond: 'item', buyItem: 'Phòng họp 2 giờ', buyQty: 1, rew: 'pct', pct: 20, cap: 0 } };
 const COND_L = { none: 'Không điều kiện', bill: 'Hoá đơn từ', item: 'Mua món', occ: 'Theo dịp' }, REW_L = { pct: 'Giảm %', amt: 'Giảm tiền', item: 'Tặng món', pts: 'Tặng điểm' };
 function ofTitle() {
   const o = S.of, un = UNAME[o.unit];
@@ -911,7 +946,7 @@ scr({ code: 'R9', sys: 'web', grp: 'Re-MKT (web)', name: 'Tạo ưu đãi · Đi
   render: () => { const o = S.of, per = ofPer(), back = S.r9from || 'R8';
     return crumb(['Re-MKT', 'R1'], back === 'R3' ? ['Tạo campaign', 'R3'] : ['Ưu đãi', 'R8'], S.ofEdit ? 'Sửa ưu đãi' : 'Tạo ưu đãi') + head(S.ofEdit ? 'Sửa ưu đãi' : 'Tạo ưu đãi', 'Dựng ưu đãi bằng hai phần: điều kiện để được nhận và phần thưởng khách nhận.') + `
     <div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:16px"><span class="small muted">Mẫu nhanh</span>
-      ${[['b1g1', 'Mua 1 tặng 1'], ['cake', 'Mua cà phê tặng bánh'], ['bday', 'Quà sinh nhật'], ['bill', 'Hoá đơn từ X giảm %'], ['pts', 'Gói tháng tặng điểm'], ['first', 'Lần đầu đến Tiktak']].map(([k, l]) => `<span class="chipf" onclick="tpl('${k}')">${l}</span>`).join('')}</div>
+      ${[['b1g1', 'Mua 1 tặng 1'], ['b4g1', 'Mua 4 tặng 1'], ['cake', 'Mua cà phê tặng bánh'], ['bday', 'Quà sinh nhật'], ['kpts', 'Tặng điểm'], ['gift', 'Tặng món'], ['bill', 'Hoá đơn từ X giảm %'], ['pts', 'Gói tháng tặng điểm'], ['first', 'Lần đầu đến Tiktak']].map(([k, l]) => `<span class="chipf" onclick="tpl('${k}')">${l}</span>`).join('')}</div>
     <div class="ob"><div>
       <div class="ob-sec"><h3><i>1</i>Đơn vị</h3><p>Đơn vị chịu chi phí ưu đãi và là nơi khách dùng ưu đãi.</p>
         <div class="opts c3" style="grid-template-columns:repeat(2,1fr);max-width:420px">${opt('unit', 'kite', 'Kite Coffee', 'Đồ uống, bánh')}${opt('unit', 'tt', 'Tiktak Co-working', 'Day Pass, phòng họp, gói tháng')}</div></div>
@@ -1058,7 +1093,7 @@ function adjSave() {
 }
 scr({ code: 'M3', sys: 'web', grp: 'Thành viên app (web)', name: 'Chi tiết thành viên · hỗ trợ khách', f: ['C'], nav: 'M2',
   render: () => { const i = S.mem || 0, m = MEMS[i], st = memSt(m, i), tr = m[0] === TR.n, bal = ptsOf(m[0], m[4]);
-    const hist = tr ? TR_HIST.slice(0, 5).map(h => [h.d.split(' · ')[0], h.t + (h.d.includes('·') ? ' · ' + h.d.split(' · ')[1] : ''), h.a]) : [['02/12', 'Tích từ hoá đơn · ' + (m[0].includes('Phương') || m[0].includes('Long') ? 'Tiktak Cơ sở 1' : 'Kite Nguyễn Trãi'), Math.round(m[4] * .03) || 0]];
+    const hist = tr ? TR_HIST.slice(0, 5).map(h => [h.d.split(' · ')[0], h.t + (h.d.includes('·') ? ' · ' + h.d.split(' · ')[1] : ''), h.a]) : [['02/12', 'Tích từ hoá đơn · ' + (m[0].includes('Phương') || m[0].includes('Long') ? 'Tiktak 1' : 'Kite Nguyễn Trãi'), Math.round(m[4] * .03) || 0]];
     const extra = (tr ? S.myHist || [] : []).map(h => ['Hôm nay', h.t + ' · ' + h.d.replace('Hôm nay · ', ''), h.a]);
     const offN = tr ? myOffers().filter(o => !o.used).length : m[6] === 'act' ? 1 : 0;
     return crumb(['Thành viên app', 'M1'], ['Danh sách thành viên', 'M2'], m[0]) + `
@@ -1138,10 +1173,10 @@ scr({ code: 'M5', sys: 'web', grp: 'Thành viên app (web)', name: 'Thương hi�
     </div><div class="row"><span class="sp"></span><button class="btn btn-p" onclick="S.brands['${k}']={desc:S.bdraft.desc,show:S.bdraft.show,upd:'${TODAY}'};toast('Đã lưu. App cập nhật trong vài phút.');render()">Lưu</button></div></div>`; } });
 
 /* ================= MÁY QUẦY ================= */
-const STORE_N = { kite: 'Kite Coffee · Nguyễn Trãi', tt: 'Tiktak Co-working · Cơ sở 1' };
-const storeShort = () => S.store === 'tt' ? 'Tiktak Cơ sở 1' : 'Kite Nguyễn Trãi';
+const STORE_N = { kite: 'Kite Coffee · Nguyễn Trãi', tt: 'Tiktak 1' };
+const storeShort = () => S.store === 'tt' ? 'Tiktak 1' : 'Kite Nguyễn Trãi';
 const offVal = o => o.k === 'wel' ? Math.min(50000, Math.round(S.bill * .1)) : o.val;
-const posOffers = () => myOffers().map(o => Object.assign({}, o, { block: o.used ? 'Đã dùng' : o.u === 'vng' || o.u === S.store ? '' : o.u === 'tt' ? 'Chỉ dùng tại Tiktak' : 'Chỉ dùng tại Kite' }));
+const posOffers = () => myOffers().map(o => Object.assign({}, o, { block: o.used ? 'Đã dùng' : o.u !== 'vng' && o.u !== S.store ? (o.u === 'tt' ? 'Chỉ dùng tại Tiktak' : 'Chỉ dùng tại Kite') : o.minBill && S.bill < o.minBill ? `Hoá đơn chưa đủ ${money(o.minBill)}` : '' }));
 const posMax = () => Math.max(0, Math.min(me().bal, S.bill - (S.posDone.offVal || 0)));
 function posFind() {
   const d = digits(S.posPh);
@@ -1157,7 +1192,9 @@ function posNext() {
 }
 function posApply() {
   const o = posOffers().find(x => x.k === S.posPick); if (!o || o.block) return;
-  S.used[o.k] = true; S.posDone.offer = o.k; S.posDone.offVal = offVal(o); S.posStep = 7; S.posPick = ''; render();
+  S.used[o.k] = true; S.posDone.offer = o.k; S.posDone.offVal = offVal(o); S.posStep = 7; S.posPick = '';
+  if (o.pts) notify(`+${fmt(o.pts)} điểm quà Kite đang chờ cộng`, `Vừa xong · cộng từ 12:00 ngày 05/12 cùng hoá đơn ${money(S.bill)}`, "go('A7')");
+  render();
 }
 function posSend() {
   const pts = toInt(S.posPts), bal = me().bal;
@@ -1174,16 +1211,16 @@ function posNotFound() {
 }
 function posLines() {
   const L = [], d = S.posDone;
-  if (d.offer) { const o = MYOF[d.offer]; L.push([`Ưu đãi: ${o.t}`, o.k === 'wel' ? `Giảm ${money(d.offVal)} bằng nút giảm giá "VNG 360"` : `${o.ipos} bằng nút giảm giá "VNG 360"`]); }
+  if (d.offer) { const o = MYOF[d.offer]; L.push([`Ưu đãi: ${o.t}`, o.k === 'wel' ? `Giảm ${money(d.offVal)} bằng nút giảm giá "VNG 360"` : o.pts ? `Không giảm trên iPOS · ${fmt(o.pts)} điểm cộng từ 12:00 ngày mai` : `${o.ipos} bằng nút giảm giá "VNG 360"`]); }
   if (d.pts) L.push([`Điểm: ${fmt(d.pts)} điểm`, `Giảm ${money(d.pts)} bằng nút giảm giá "VNG 360"`]);
   return L;
 }
 const posSumCard = () => `<div class="card" style="text-align:left"><h3>Nhập trên iPOS</h3>${posLines().map(([a, b]) => `<div class="sumrow"><b>${a}</b><span>${b}</span></div>`).join('')}<div class="sumrow tot"><b>Tổng giảm trên hoá đơn ${money(S.bill)}</b><b>${money((S.posDone.offVal || 0) + (S.posDone.pts || 0))}</b></div></div>`;
 function posPanel() {
-  const offs = posOffers(), tag = o => o.u === 'tt' ? '<span class="tag tt">Tiktak</span>' : o.u === 'kite' ? '<span class="tag kite">Kite</span>' : '<span class="tag v">VNG 360</span>';
+  const offs = posOffers(), here = offs.filter(o => !o.block || o.block.startsWith('Hoá đơn')), away = offs.filter(o => !here.includes(o)), tag = o => o.u === 'tt' ? '<span class="tag tt">Tiktak</span>' : o.u === 'kite' ? '<span class="tag kite">Kite</span>' : '<span class="tag v">VNG 360</span>';
   return `<div class="card"><div class="row"><h3 style="margin:0;flex:1">Tổng hoá đơn trên iPOS</h3><input id="posBill" class="inp" inputmode="numeric" style="height:40px;width:150px;text-align:right" value="${fmt(S.bill)}" oninput="S.bill=toInt(this.value);render()"><span class="muted">đ</span></div></div>
     <div class="card"><h3>Ưu đãi khách đang có</h3>
-      ${offs.length ? offs.map(o => `<div class="vrow${S.posPick === o.k ? ' on' : ''}${o.block ? ' dis' : ''}" ${o.block ? '' : `onclick="S.posPick='${o.k}';S.posErr='';render()"`}>${tag(o)}<div style="flex:1"><b>${o.t}</b><div class="small muted">${o.block || (o.k === 'wel' ? `Giảm 10%, tối đa 50.000đ: ${money(offVal(o))} cho hoá đơn này.` : o.hint)}</div></div></div>`).join('') : '<p class="muted mb0">Khách chưa có ưu đãi.</p>'}</div>
+      ${here.length ? here.map(o => `<div class="vrow${S.posPick === o.k ? ' on' : ''}${o.block ? ' dis' : ''}" ${o.block ? '' : `onclick="S.posPick='${o.k}';S.posErr='';render()"`}>${tag(o)}<div style="flex:1"><b>${o.t}</b><div class="small muted">${o.block || (o.k === 'wel' ? `Giảm 10%, tối đa 50.000đ: ${money(offVal(o))} cho hoá đơn này.` : o.hint)}</div></div></div>`).join('') : '<p class="muted mb0">Khách chưa có ưu đãi dùng được ở đây.</p>'}${away.length ? `<p class="small muted mb0 mt8">${[away.filter(o => !o.used).length ? `${away.filter(o => !o.used).length} ưu đãi chỉ dùng tại ${S.store === 'tt' ? 'Kite' : 'Tiktak'}` : '', away.filter(o => o.used).length ? `${away.filter(o => o.used).length} ưu đãi đã dùng` : ''].filter(Boolean).join(' · ')}, không hiện ở đây.</p>` : ''}</div>
     <div class="card"><h3>Dùng điểm</h3><div class="vrow${S.posPick === 'pts' ? ' on' : ''}" onclick="if(S.posPick!=='pts'){S.posPick='pts';S.posErr='';render()}"><div style="flex:1"><div class="small muted">Số điểm dùng (1 điểm = 1đ)</div><input id="posPts" class="inp" inputmode="numeric" style="height:40px;margin-top:4px" value="${fmt(S.posPts)}" oninput="S.posPts=toInt(this.value)" onfocus="if(S.posPick!=='pts'){S.posPick='pts';render()}"><div class="small muted mt8">Tối đa ${fmt(posMax())} điểm cho hoá đơn này</div></div></div>
       ${S.posErr ? `<p class="perr">${S.posErr}</p>` : ''}</div>
     <button class="btn btn-p posgo" ${S.posPick ? '' : 'disabled'} onclick="${S.posPick === 'pts' ? 'posSend()' : 'posApply()'}">${S.posPick === 'pts' ? 'Gửi yêu cầu tới app khách' : S.posPick ? 'Áp dụng ưu đãi' : 'Chọn ưu đãi hoặc dùng điểm'}</button>
@@ -1327,7 +1364,7 @@ scr({ code: 'A8', sys: 'app', grp: 'App khách hàng', name: 'Bổ sung điểm 
         <div class="mmut" style="margin-top:6px">Cửa hàng đối chiếu hoá đơn ${esc(S.req.no)} và trả lời trong 2 ngày làm việc. Nếu khớp, bạn được cộng khoảng <b>${fmt(S.req.pts)} điểm</b>. Kết quả báo qua thông báo trong app.</div></div>
         <button class="mbtn" onclick="S.a8=0;go('A7')">Xem trong Lịch sử điểm</button><button class="mbtn ghost" onclick="S.a8=0;go('A5')">Về trang chủ</button>`
       : st === 1 ? `<div class="photo"><div class="receipt" style="width:170px;transform:rotate(-2deg)">KITE · NGUYỄN TRÃI<br>HĐ: KNT-031226-0371<br>03/12/2026 18:20<br>----------------<br>TỔNG: 110.000đ</div><button class="mchip" style="position:absolute;right:12px;bottom:12px" onclick="S.a8=0;render()">Chụp lại</button></div>
-        <div class="mfield"><label>Nơi mua</label><select class="minp" onchange="S.rq.store=this.value">${['Kite · Nguyễn Trãi', 'Kite · Láng Hạ', 'Kite · Cầu Giấy', 'Tiktak · Cơ sở 1', 'Tiktak · Cơ sở 2'].map(x => `<option ${x === q.store ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+        <div class="mfield"><label>Nơi mua</label><select class="minp" onchange="S.rq.store=this.value">${['Kite · Nguyễn Trãi', 'Kite · Láng Hạ', 'Kite · Cầu Giấy', 'Tiktak 1', 'Tiktak 2'].map(x => `<option ${x === q.store ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
         <div class="row"><div class="mfield" style="flex:1"><label>Số hoá đơn</label><input id="rqNo" class="minp" value="${esc(q.no)}" oninput="S.rq.no=this.value"></div><div class="mfield" style="width:130px"><label>Số tiền</label><input id="rqAmt" class="minp" inputmode="numeric" value="${esc(q.amt)}" oninput="S.rq.amt=this.value"></div></div>
         <div class="mmut msm">Ngày mua 03/12/2026 18:20 · app đọc từ ảnh, bạn kiểm tra lại.</div>${S.rqErr ? `<div class="merr">${S.rqErr}</div>` : ''}
         <button class="mbtn" onclick="sendReq()">Gửi yêu cầu</button>`
@@ -1405,6 +1442,7 @@ scr({ code: 'A13', sys: 'app', grp: 'App khách hàng', name: 'Tài khoản', f:
     <div class="mlist">
       <div class="mrow"><div class="tx"><div class="t1">Nhận ưu đãi từ các thương hiệu khác</div><div class="t2">Ví dụ: là khách Kite, nhận quà từ Tiktak</div></div>${tog(S.consent.cross, "S.consent.cross=!S.consent.cross;toast(S.consent.cross?'Đã bật ưu đãi từ thương hiệu khác.':'Đã tắt. Bạn không nhận ưu đãi từ thương hiệu khác nữa.','i');render()")}</div>
       <div class="mrow"><div class="tx"><div class="t1">Thông báo ưu đãi và điểm</div><div class="t2">Báo khi được cộng điểm, có ưu đãi mới</div></div>${tog(S.pushOn, 'S.pushOn=!S.pushOn;render()')}</div></div>
+    <div class="mlist"><button class="mrow" onclick="go('A17')"><div class="tx"><div class="t1">Giới thiệu bạn thuê chỗ ở Tiktak</div><div class="t2">Mã của bạn: ${myCode()}</div></div>${IC.chev}</button></div>
     <div class="mlist">${[['Thông tin cá nhân', 'prof'], ['Điều khoản sử dụng', 'terms'], ['Chính sách dữ liệu', 'privacy']].map(([t, k]) => `<button class="mrow" onclick="S.sheet='${k}';render()"><div class="tx"><div class="t1">${t}</div></div>${IC.chev}</button>`).join('')}</div>
     <button class="mbtn sec" onclick="S.sheet='logout';render()">Đăng xuất</button>
     <button class="mbtn ghost" style="color:#B42318" onclick="S.sheet='delete';render()">Xoá tài khoản</button></div></div>${acctSheet()}`) });
@@ -1418,9 +1456,372 @@ scr({ code: 'A15', sys: 'app', grp: 'App khách hàng', name: 'Chi tiết thươ
   render: () => { const b = brand(S.brand || 'kite'), offs = myOffers().filter(o => !o.used && (o.u === b.k || (o.u === 'vng' && b.k !== 'resort')));
     return appWrap('App khách hàng · thương hiệu', `<div class="mscroll edge"><div class="ofhero art ${b.art}"><button class="mib" onclick="go('A12')">${IC.back}</button><span class="n">${b.n}</span><span class="k">${b.earn}</span></div>
     <div class="mpad mstack" style="margin-top:18px"><div class="mmut">${esc(b.desc)}</div>
-      ${b.stores.length ? `<div class="mh3">${b.k === 'tt' ? 'Cơ sở' : 'Cửa hàng'}</div><div class="mlist">${b.stores.map(([n, h]) => `<div class="mrow"><div class="tx"><div class="t1">${n}</div><div class="t2">Mở cửa ${h}</div></div><button class="mchip" onclick="toast('Mở bản đồ: ${n}','i')">Chỉ đường</button></div>`).join('')}</div>` : ''}
-      ${b.k === 'kite' ? '' : `<button class="mbtn" onclick="${b.k === 'tt' ? "S.sheet='book';render()" : "toast('Mở trang đặt phòng của Resort','i')"}">${b.k === 'tt' ? 'Đặt chỗ, đặt phòng họp' : 'Đặt phòng trên web'}</button>`}
-      ${offs.length ? `<div class="mh3">Ưu đãi của bạn ở đây</div>${offs.map(o => ticket(o, false)).join('')}` : ''}</div></div>${bookSheet()}`); } });
+      ${(() => { const st = b.stores.length ? `<div class="mh3">${b.k === 'tt' ? 'Cơ sở' : 'Cửa hàng'}</div><div class="mlist">${b.stores.map(([n, h]) => `<div class="mrow"><div class="tx"><div class="t1">${n}</div><div class="t2">Mở cửa ${h}</div></div><button class="mchip" onclick="toast('Mở bản đồ: ${n}','i')">Chỉ đường</button></div>`).join('')}</div>` : '';
+        const bt = b.k === 'kite' ? '' : `<button class="mbtn" onclick="${b.k === 'tt' ? "S.sheet='book';render()" : "toast('Mở trang đặt phòng của Resort','i')"}">${b.k === 'tt' ? 'Đặt chỗ, đặt phòng họp' : 'Đặt phòng trên web'}</button>`;
+        const of = offs.length ? `<div class="mh3">Ưu đãi của bạn ở đây</div>${offs.map(o => ticket(o, false)).join('')}` : '';
+        if (b.k !== 'tt') return st + bt + of;
+        const pr = `<div class="mh3">Ưu đãi thuê chỗ, văn phòng</div><div class="mlist">${appProgs().map(p => `<button class="mrow" onclick="S.prog='${p.id}';go('A16')"><span class="mico">${IC.gift}</span><div class="tx"><div class="t1">${esc(p.sh)}${p.st === 'sched' ? ' <span class="mpill warn">Từ ' + p.from.slice(0, 5) + '</span>' : ''}</div><div class="t2">${esc(p.desc)}</div></div>${IC.chev}</button>`).join('')}</div>`
+          + (refLive().length ? `<button class="mrow mcard" onclick="go('A17')"><span class="mico p">${IC.user}</span><div class="tx"><div class="t1">Giới thiệu bạn thuê chỗ</div><div class="t2">Bạn của bạn ký hợp đồng, bạn nhận voucher</div></div>${IC.chev}</button>` : '');
+        return bt + of + pr + st; })()}</div></div>${bookSheet()}`); } });
+
+/* ================= TIKTAK: ƯU ĐÃI THUÊ CHỖ, VĂN PHÒNG (HỢP ĐỒNG) ================= */
+const TT_SITES = ['Tiktak 1', 'Tiktak 2', 'Tiktak 3', 'Tiktak 5', 'Tiktak 6', 'Tiktak 8', 'Heritage Westlake'];
+const PRODN = { flex: 'Chỗ ngồi linh hoạt', fixed: 'Chỗ ngồi cố định', office: 'Văn phòng riêng' };
+const PRICE = { flex: 3000000, fixed: 3800000, office: 4500000 };
+const WHO = { any: 'Khách mới hoặc khách gia hạn', new: 'Khách mới tại cơ sở đăng ký', first: 'Khách đăng ký lần đầu', current: 'Khách đang có hợp đồng', former: 'Khách đã kết thúc hợp đồng từ 6 tháng', ref: 'Người giới thiệu khách mới' };
+const TXN = { new: 'Ký mới', renew: 'Gia hạn', upgrade: 'Nâng cấp' };
+const BY = { term: 'Thời hạn hợp đồng (tháng)', seats: 'Số chỗ đăng ký', tenure: 'Thời gian đã thuê (tháng)', up: 'Hình thức nâng cấp', rev: 'Doanh thu 3 tháng đầu của khách được giới thiệu (triệu đồng)', site: 'Cơ sở và thời hạn', gift: 'Gói quà, khách chọn 1', none: 'Không chia bậc' };
+const KIND = { month: 'Tặng tháng thuê', pct: 'Giảm % tiền thuê', pricefix: 'Giá ưu đãi / chỗ / tháng', days: 'Tặng ngày sử dụng', seats: 'Tặng chỗ ngồi', gift: 'Tặng quà, dịch vụ', voucher: 'Voucher cho người giới thiệu', approve: 'Ưu đãi riêng, cần duyệt' };
+const UPN = { flex2fixed: 'Linh hoạt lên cố định', fixed2office: 'Cố định lên văn phòng riêng', addseats: 'Thêm từ 3 chỗ trở lên' };
+const ALL6 = ['Tiktak 1', 'Tiktak 2', 'Tiktak 3', 'Tiktak 5', 'Tiktak 6', 'Tiktak 8'];
+
+const PROGS0 = [
+  /* ---- Đề xuất 2027 ---- */
+  { id: 'P1', y: 2027, n: 'Early Bird: đăng ký sớm, ưu đãi lớn', sh: 'Early Bird 2027', goal: 'Ký hợp đồng sớm, lấp đầy cơ sở mới khai trương hoặc còn nhiều chỗ trống.', desc: 'Ký hợp đồng văn phòng hoặc chỗ ngồi cố định trong đợt ưu đãi, được tặng thêm tháng thuê.',
+    who: 'new', txn: ['new'], prods: ['office', 'fixed'], by: 'term', tiers: [{ c: '6 tháng', lo: 6, k: 'month', v: 1 }, { c: '12 tháng', lo: 12, k: 'month', v: 2 }, { c: '24 tháng', lo: 24, k: 'month', v: 3 }],
+    minTerm: 6, rules: ['Ký hợp đồng, đặt cọc và trả tiền thuê kỳ đầu trong thời gian chương trình'], sites: ['Tiktak 8'], siteNote: 'Tiktak 8, cơ sở mới khai trương và cơ sở lấp đầy thấp', from: '01/01/2027', to: '31/03/2027', st: 'wait', seg: '' },
+  { id: 'P2', y: 2027, n: 'Try Before You Commit: trải nghiệm trước, cam kết sau', sh: 'Gói trải nghiệm', goal: 'Tiếp cận freelancer, remote worker, startup nhỏ chưa muốn ký dài hạn.', desc: 'Dùng thử chỗ ngồi linh hoạt 1–3 tháng với giá ưu đãi, tặng thêm ngày.',
+    who: 'first', txn: ['new'], prods: ['flex'], by: 'term', tiers: [{ c: '1 tháng', lo: 1, k: 'pct', v: 10, n: 0 }, { c: '2 tháng', lo: 2, k: 'pct', v: 15, n: 0, d: 3 }, { c: '3 tháng', lo: 3, k: 'pct', v: 20, n: 0, d: 7 }],
+    minTerm: 1, maxTerm: 3, prepay: 'full', rules: ['Mỗi khách chỉ hưởng một lần tại cùng một cơ sở', 'Không hoàn tiền nếu chấm dứt trước thời hạn', 'Sales liên hệ 7–10 ngày trước khi gói kết thúc để tư vấn hợp đồng 6 hoặc 12 tháng'], sites: ['Tiktak 3', 'Tiktak 5'], siteNote: 'Tiktak 3, Tiktak 5 và cơ sở có chỗ ngồi linh hoạt lấp đầy thấp', from: '01/01/2027', to: '31/12/2027', st: 'wait', seg: 'S10', trial: 1 },
+  { id: 'P3', y: 2027, n: 'Group Office: thuê theo nhóm, ưu đãi theo quy mô', sh: 'Group Office', goal: 'Thu hút nhóm 3–15 người, startup, SME, nhóm dự án, văn phòng đại diện.', desc: 'Đăng ký từ 3 chỗ trở lên trong cùng một hợp đồng, được tặng tháng thuê theo số chỗ.',
+    who: 'new', txn: ['new'], prods: ['flex', 'fixed', 'office'], by: 'seats', tiers: [{ c: '3–4 chỗ', lo: 3, hi: 4, k: 'month', v: 1 }, { c: '5–7 chỗ', lo: 5, hi: 7, k: 'month', v: 1.5 }, { c: '8–10 chỗ', lo: 8, hi: 10, k: 'month', v: 2 }, { c: 'Từ 11 chỗ', lo: 11, k: 'approve' }],
+    minSeats: 3, rules: ['Các chỗ ngồi đăng ký trong cùng một hợp đồng', 'Đặt cọc và thanh toán theo quy định'], sites: ['Tiktak 2', 'Tiktak 3', 'Tiktak 5', 'Tiktak 8'], from: '01/01/2027', to: '31/12/2027', st: 'wait', seg: '' },
+  { id: 'P4', y: 2027, n: 'Move-in Bonus: thuê văn phòng, nhận gói quà khởi nghiệp', sh: 'Move-in Bonus', goal: 'Tạo khác biệt với doanh nghiệp mới thành lập, FDI, startup mở rộng tại Hà Nội.', desc: 'Thuê văn phòng riêng từ 12 tháng, chọn một gói quà khởi nghiệp.',
+    who: 'any', txn: ['new'], prods: ['office'], by: 'gift', tiers: [{ c: 'Gói Khởi nghiệp', k: 'gift', r: 'Tặng gói thủ tục đăng ký doanh nghiệp' }, { c: 'Gói Làm việc', k: 'gift', r: 'Tặng 8 giờ phòng họp mỗi tháng' }, { c: 'Gói Kết nối', k: 'gift', r: 'Tặng 1 buổi networking hoặc workshop tại Tiktak, tối đa 4 giờ' }],
+    minTerm: 12, prepay: 3, rules: ['Mỗi hợp đồng chọn một gói', 'Dịch vụ bên thứ ba làm theo phạm vi thực tế của nhà cung cấp'], sites: TT_SITES, siteNote: 'Toàn hệ thống, ưu tiên Tiktak 5, Tiktak 8', from: '01/01/2027', to: '31/12/2027', st: 'wait', seg: '' },
+  { id: 'P5', y: 2027, n: 'Member Get Member: hội viên giới thiệu hội viên', sh: 'Giới thiệu bạn', goal: 'Khai thác mạng lưới khách hiện có, giảm chi phí quảng cáo.', desc: 'Giới thiệu bạn thuê chỗ ở Tiktak. Bạn ký hợp đồng và thanh toán đủ, bạn nhận voucher.',
+    who: 'ref', txn: ['new'], prods: ['flex', 'fixed', 'office'], by: 'rev', tiers: [{ c: '3–5 triệu', lo: 3, hi: 5, k: 'voucher', v: 300000 }, { c: 'Trên 5–10 triệu', lo: 5, hi: 10, k: 'voucher', v: 500000 }, { c: 'Trên 10–20 triệu', lo: 10, hi: 20, k: 'voucher', v: 1000000 }, { c: 'Trên 20 triệu', lo: 20, k: 'voucher', v: 1500000 }],
+    rules: ['Người được giới thiệu chưa có hợp đồng tại Tiktak trong 6 tháng gần nhất', 'Chỉ ghi nhận khi người được giới thiệu ký hợp đồng, đặt cọc và trả kỳ thuê đầu', 'Không giới hạn số lượt giới thiệu', 'Voucher không đổi ra tiền mặt'], sites: TT_SITES, from: '01/01/2027', to: '31/12/2027', st: 'wait', seg: '' },
+  { id: 'P6', y: 2027, n: 'Upgrade Your Space: nâng cấp không gian, thêm tiện ích', sh: 'Nâng cấp chỗ', goal: 'Tăng doanh thu từ khách đang thuê: lên chỗ cố định, văn phòng riêng hoặc thêm chỗ.', desc: 'Đang thuê ở Tiktak và nâng cấp chỗ ngồi, được giảm tiền thuê phần nâng cấp.',
+    who: 'current', txn: ['upgrade'], prods: ['flex', 'fixed', 'office'], by: 'up', tiers: [{ c: UPN.flex2fixed, key: 'flex2fixed', k: 'pct', v: 10, n: 3 }, { c: UPN.fixed2office, key: 'fixed2office', k: 'pct', v: 10, n: 3 }, { c: UPN.addseats, key: 'addseats', k: 'month', v: 1 }],
+    minTerm: 6, nodebt: 1, rules: ['Ưu đãi chỉ tính trên phần tăng thêm, không hồi tố hợp đồng cũ', 'Tuỳ chỗ trống tại cơ sở'], sites: TT_SITES, from: '01/01/2027', to: '31/12/2027', st: 'wait', seg: 'S9' },
+  { id: 'P7', y: 2027, n: 'Loyalty Reward: khách thân thiết, ưu đãi gia hạn', sh: 'Thưởng gia hạn', goal: 'Giảm khách rời đi, tạo động lực gia hạn dài hơn.', desc: 'Gia hạn hợp đồng từ 12 tháng trước khi hết hạn, được tặng tháng thuê theo thời gian đã thuê.',
+    who: 'current', txn: ['renew'], prods: ['flex', 'fixed', 'office'], by: 'tenure', tiers: [{ c: 'Silver · 6–12 tháng', lo: 6, hi: 12, k: 'month', v: .5 }, { c: 'Gold · trên 12–24 tháng', lo: 13, hi: 24, k: 'month', v: 1 }, { c: 'Platinum · trên 24 tháng', lo: 25, k: 'month', v: 1.5 }],
+    minTerm: 12, nodebt: 1, beforeEnd: 1, rules: ['Thay cho bảng thưởng gia hạn đang dùng'], sites: TT_SITES, from: '01/01/2027', to: '31/12/2027', st: 'wait', seg: 'S7' },
+  { id: 'P8', y: 2027, n: 'Win-back: quay lại Tiktak, nhận ưu đãi đặc biệt', sh: 'Quay lại Tiktak', goal: 'Mời lại khách đã kết thúc hợp đồng, giảm chi phí tìm khách mới.', desc: 'Đã từng thuê ở Tiktak, quay lại ký hợp đồng mới được giảm tiền thuê.',
+    who: 'former', txn: ['new'], prods: ['flex', 'fixed', 'office'], by: 'term', tiers: [{ c: '3 tháng', lo: 3, k: 'pct', v: 5, n: 0 }, { c: '6 tháng', lo: 6, k: 'pct', v: 10, n: 0 }, { c: '12 tháng', lo: 12, k: 'pct', v: 15, n: 0 }],
+    minTerm: 3, nodebt: 1, rules: ['Áp dụng tại cơ sở cũ hoặc cơ sở khác trong hệ thống'], sites: TT_SITES, from: '01/01/2027', to: '31/12/2027', st: 'wait', seg: 'S6' },
+  /* ---- Đang chạy 2026 ---- */
+  { id: 'Q1', y: 2026, n: 'Thuê dài hạn tặng tháng', sh: 'Thuê dài hạn', goal: 'Khuyến khích ký hợp đồng từ 6 tháng.', desc: 'Ký hợp đồng từ 6 tháng, được tặng thêm tháng thuê tuỳ cơ sở.',
+    who: 'any', txn: ['new', 'renew'], prods: ['flex', 'fixed', 'office'], by: 'site', tiers: [
+      { c: 'Tiktak 1, 2, 6 · 6 tháng', g: ['Tiktak 1', 'Tiktak 2', 'Tiktak 6'], lo: 6, k: 'month', v: .5 }, { c: 'Tiktak 1, 2, 6 · 12 tháng', g: ['Tiktak 1', 'Tiktak 2', 'Tiktak 6'], lo: 12, k: 'month', v: 1 },
+      { c: 'Tiktak 3, 5 · 6 tháng', g: ['Tiktak 3', 'Tiktak 5'], lo: 6, k: 'month', v: 1 }, { c: 'Tiktak 3, 5 · 12 tháng', g: ['Tiktak 3', 'Tiktak 5'], lo: 12, k: 'month', v: 2 },
+      { c: 'Tiktak 8 · 6 tháng', g: ['Tiktak 8'], lo: 6, k: 'month', v: 1.5 }, { c: 'Tiktak 8 · 12 tháng', g: ['Tiktak 8'], lo: 12, k: 'month', v: 2.5 }],
+    minTerm: 6, rules: [], sites: ALL6, from: '01/01/2026', to: '', st: 'run', used: 64, seg: 'S8' },
+  { id: 'Q3', y: 2026, n: 'Khách mới Tiktak 5: gói 1–3 tháng tặng 1 tuần', sh: 'Khách mới Tiktak 5', goal: 'Kéo khách mới dùng gói ngắn.', desc: 'Đăng ký gói 1–3 tháng ở Tiktak 5, được tặng 1 tuần sử dụng.',
+    who: 'new', txn: ['new'], prods: ['flex', 'fixed', 'office'], by: 'none', tiers: [{ c: 'Gói 1–3 tháng', k: 'days', v: 7 }], minTerm: 1, maxTerm: 3, rules: [], sites: ['Tiktak 5'], from: '01/01/2026', to: '31/12/2026', st: 'run', used: 18, seg: '' },
+  { id: 'Q4', y: 2026, n: 'Thuê theo nhóm Tiktak 5: 2 chỗ tặng 1', sh: 'Nhóm Tiktak 5', goal: 'Kéo khách thuê theo nhóm.', desc: 'Đăng ký mới 2 chỗ trả phí được tặng 1 chỗ, tối đa 3 chỗ miễn phí mỗi hợp đồng.',
+    who: 'new', txn: ['new'], prods: ['flex', 'fixed', 'office'], by: 'none', tiers: [{ c: 'Mỗi 2 chỗ trả phí', k: 'seats', v: 3 }], minSeats: 2, rules: ['Tối đa 3 chỗ miễn phí mỗi hợp đồng'], sites: ['Tiktak 5'], from: '01/01/2026', to: '31/12/2026', st: 'run', used: 5, seg: '' },
+  { id: 'Q5', y: 2026, n: 'Giá trải nghiệm Tiktak 3', sh: 'Giá trải nghiệm', goal: 'Cho khách dùng thử chỗ ngồi linh hoạt giá thấp hơn niêm yết.', desc: 'Chỗ ngồi linh hoạt ở Tiktak 3 chỉ 2.500.000đ/tháng thay vì 3.000.000đ, gói 1–3 tháng.',
+    who: 'any', txn: ['new'], prods: ['flex'], by: 'none', tiers: [{ c: 'Gói 1–3 tháng', k: 'pricefix', v: 2500000 }], minTerm: 1, maxTerm: 3, rules: [], sites: ['Tiktak 3'], from: '01/01/2026', to: '31/12/2026', st: 'run', used: 23, conv: 9, seg: '', trial: 1 },
+  { id: 'Q6', y: 2026, n: 'Early Bird Heritage Westlake', sh: 'Early Bird Heritage', goal: 'Lấp đầy Heritage Westlake giai đoạn mở bán.', desc: 'Thuê ở Heritage Westlake 6 tháng tặng 2 tháng, 12 tháng tặng 3 tháng.',
+    who: 'new', txn: ['new'], prods: ['flex', 'fixed', 'office'], by: 'term', tiers: [{ c: '6 tháng', lo: 6, k: 'month', v: 2 }, { c: '12 tháng', lo: 12, k: 'month', v: 3 }], minTerm: 6, rules: [], sites: ['Heritage Westlake'], from: '01/06/2026', to: '31/12/2026', st: 'run', used: 11, seg: '' },
+  { id: 'Q7', y: 2026, n: 'Giới thiệu khách hàng Heritage', sh: 'Giới thiệu Heritage', goal: 'Khách hiện có giới thiệu khách thuê mới cho Heritage Westlake.', desc: 'Giới thiệu bạn thuê ở Heritage Westlake. Bạn ký hợp đồng, bạn nhận Voucher Tiktak Award.',
+    who: 'ref', txn: ['new'], prods: ['flex', 'fixed', 'office'], by: 'none', tiers: [{ c: 'Khách được giới thiệu ký hợp đồng mới', k: 'voucher', v: 500000, r: 'Voucher Tiktak Award 500.000đ' }], rules: ['Người được giới thiệu là khách thuê mới'], sites: ['Heritage Westlake'], from: '01/06/2026', to: '31/12/2026', st: 'run', used: 4, seg: '' }
+];
+Object.assign(S, { progSt: {}, progEd: {}, progs: [], prog: 'P1', pg: null, pgErr: '', r12tab: 'y27', deals: [], refs: [], refPaid: false, leads: [], c9tab: 'exp', ctSync: '', progNote: {},
+  dl: { ph: '', n: '', co: '', kind: 'new', prod: 'fixed', site: 'Tiktak 5', seats: 1, term: 12, prepay: 1, date: TODAY, up: 'flex2fixed', add: 3, ref: '', pick: '', gift: 0, err: '' } });
+const progs = () => (S.progs || []).concat(PROGS0).map(p => Object.assign({}, p, (S.progEd || {})[p.id] || {}, (S.progSt || {})[p.id] ? { st: S.progSt[p.id] } : {}));
+const progById = id => progs().find(p => p.id === id);
+const fmtM = v => String(v).replace('.', ',');
+function rewardText(t) {
+  if (t.r) return t.r;
+  return { month: `Tặng ${fmtM(t.v)} tháng thuê`, pct: `Giảm ${t.v}% tiền thuê${t.n ? ` ${t.n} tháng đầu` : ''}${t.d ? `, tặng thêm ${t.d} ngày` : ''}`, pricefix: `${money(t.v)}/chỗ/tháng`, days: t.v === 7 ? 'Tặng 1 tuần sử dụng' : `Tặng ${t.v} ngày sử dụng`,
+    seats: `Tặng 1 chỗ cho mỗi 2 chỗ trả phí, tối đa ${t.v} chỗ`, gift: 'Tặng quà', voucher: `Voucher ${money(t.v)}`, approve: 'Ưu đãi riêng theo phê duyệt' }[t.k] || '';
+}
+const tierSum = (p, n) => p.tiers.slice(0, n || 9).map(t => `${t.c}: ${rewardText(t).toLowerCase()}`).join(' · ') + (n && p.tiers.length > n ? ' …' : '');
+const periodT = p => p.to ? `${p.from} – ${p.to}` : `Từ ${p.from}`;
+const siteT = p => p.siteNote || (p.sites.length === TT_SITES.length ? 'Toàn hệ thống' : p.sites.join(', '));
+function progOffer(id) { const p = progById(id); return p && { id: p.id, t: p.n, u: 'tt', c: 'Hợp đồng', r: KIND[p.tiers[0].k], ex: periodT(p), cost: 0, prog: 1, st: p.st, sum: tierSum(p, 3) }; }
+const progLive = p => p.st === 'run' || p.st === 'sched';
+function setProgSt(id, st) { const own = (S.progs || []).find(p => p.id === id); if (own) own.st = st; else S.progSt[id] = st; }
+
+/* ---------- Ngày ---------- */
+const dayN = s => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(s || '').trim()); return m ? Math.round(Date.UTC(+m[3], +m[2] - 1, +m[1]) / 864e5) : NaN; };
+const dstr = n => { const d = new Date(n * 864e5); return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()}`; };
+const monthsBetween = (a, b) => { const [d1, m1, y1] = a.split('/').map(Number), [d2, m2, y2] = b.split('/').map(Number); return (y2 - y1) * 12 + (m2 - m1) - (d2 < d1 ? 1 : 0); };
+const endOf = (from, m) => { const [d, mo, y] = from.split('/').map(Number); return dstr(Math.round(Date.UTC(y, mo - 1 + m, d) / 864e5) - 1); };
+
+/* ---------- Hợp đồng (nạp từ file của Tiktak) ---------- */
+const CT0 = [
+  { id: 'HD-T6-0201', co: 'Công ty CP Bếp Xanh', n: 'Hoàng Lan', p: '0977 302 118', site: 'Tiktak 6', prod: 'office', seats: 8, from: '01/02/2025', to: '31/01/2027', prog: 'Thuê dài hạn · tặng 1 tháng', debt: 0 },
+  { id: 'HD-T8-0102', co: 'Bảo Trần Studio', n: 'Trần Quốc Bảo', p: '0988 201 774', site: 'Tiktak 8', prod: 'office', seats: 6, from: '01/01/2026', to: '31/12/2026', prog: 'Thuê dài hạn · tặng 2,5 tháng', debt: 12400000 },
+  { id: 'HD-T3-1012', co: '', n: 'Ngô Thảo Vy', p: '0962 330 718', site: 'Tiktak 3', prod: 'flex', seats: 1, from: '13/10/2026', to: '12/12/2026', prog: 'Giá trải nghiệm · 2.500.000đ/tháng', debt: 0, trial: 1 },
+  { id: 'HD-T5-0301', co: 'Công ty TNHH Nắng Mới', n: 'Đặng Mai Phương', p: '0914 089 552', site: 'Tiktak 5', prod: 'fixed', seats: 4, from: '01/03/2026', to: '28/02/2027', prog: 'Thuê dài hạn · tặng 2 tháng', debt: 0 },
+  { id: 'HD-HW-0715', co: 'Orbit Labs Việt Nam', n: 'Lê Gia Minh', p: '0903 555 210', site: 'Heritage Westlake', prod: 'office', seats: 10, from: '15/07/2026', to: '14/07/2027', prog: 'Early Bird Heritage · tặng 3 tháng', debt: 0, ref: 'Phạm Thu Trang' },
+  { id: 'HD-T1-1129', co: '', n: 'Phạm Thu Trang', p: '0912 345 678', site: 'Tiktak 1', prod: 'flex', seats: 1, from: '29/11/2026', to: '28/12/2026', prog: '—', debt: 0, monthly: 1 },
+  { id: 'HD-T2-0601', co: '', n: 'Phan Đức Long', p: '0909 553 287', site: 'Tiktak 2', prod: 'fixed', seats: 1, from: '01/06/2025', to: '31/05/2026', prog: 'Thuê dài hạn · tặng 0,5 tháng', debt: 0 }
+];
+const contracts = () => (S.deals || []).concat(CT0);
+const ctById = id => contracts().find(c => c.id === id);
+const daysLeft = c => dayN(c.to) - dayN(TODAY);
+const ctState = c => daysLeft(c) < 0 ? 'end' : c.trial ? 'try' : !c.monthly && daysLeft(c) <= 60 ? 'exp' : 'act';
+function ctCus(ph) {
+  const d = digits(ph); if (d.length !== 10) return null;
+  const L = contracts().filter(c => digits(c.p) === d && c.st !== 'ask');
+  if (!L.length) return { type: 'new' };
+  const c = L[0];
+  if (daysLeft(c) < 0) return { type: 'former', c, em: monthsBetween(c.to, TODAY) };
+  return { type: 'current', c, tenure: monthsBetween(c.from, TODAY) };
+}
+const LEAD0 = [{ n: 'Vũ Minh Khôi', p: '0936 410 772', prod: 'office', site: 'Tiktak 8', seats: 5, at: '03/12/2026 15:20', src: 'App · Thuê dài hạn' },
+  { n: 'Lương Thu Hà', p: '0983 117 205', prod: 'flex', site: 'Tiktak 3', seats: 1, at: '02/12/2026 10:05', src: 'App · Giá trải nghiệm' }];
+const REF0 = () => [{ id: 'rf1', f: 'Orbit Labs Việt Nam (Lê Gia Minh)', by: TR.n, site: 'Heritage Westlake', date: '15/07/2026', rev: 135000000, prog: 'Q7', st: S.refPaid ? 'paid' : 'due' },
+  { id: 'rf2', f: 'Nguyễn Hải Đăng', by: 'Đặng Mai Phương', site: 'Heritage Westlake', date: '20/11/2026', rev: 0, prog: 'Q7', st: 'signed' }];
+const allRefs = () => (S.refs || []).concat(REF0());
+const REFST = { signed: ['o', 'Đã ký, chờ đủ 3 tháng'], due: ['b', 'Đủ điều kiện, chờ cấp voucher'], paid: ['g', 'Đã cấp voucher'] };
+const myCode = () => (S.prof.n || 'BAN').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'D').trim().split(/\s+/).pop().toUpperCase() + '86';
+
+/* ---------- Kiểm tra điều kiện, tính quyền lợi ---------- */
+function dealProd(D, cu) { return D.kind === 'upgrade' ? (D.up === 'addseats' ? (cu && cu.c ? cu.c.prod : D.prod) : D.up === 'flex2fixed' ? 'fixed' : 'office') : D.prod; }
+function pickTier(p, D, cu) {
+  const T = p.tiers, last = arr => arr.length ? arr[arr.length - 1] : null;
+  if (p.by === 'term') return last(T.filter(t => (t.lo || 0) <= D.term));
+  if (p.by === 'site') return last(T.filter(t => t.g.includes(D.site) && t.lo <= D.term));
+  if (p.by === 'seats') return T.find(t => D.seats >= t.lo && (!t.hi || D.seats <= t.hi)) || null;
+  if (p.by === 'tenure') return cu && cu.tenure != null ? T.find(t => cu.tenure >= t.lo && (!t.hi || cu.tenure <= t.hi)) || null : null;
+  if (p.by === 'up') return D.up === 'addseats' && D.add < 3 ? null : T.find(t => t.key === D.up) || null;
+  if (p.by === 'gift') return T[Math.min(D.gift || 0, T.length - 1)];
+  return T[0];
+}
+function tierVal(t, D, cu) {
+  const prod = dealProd(D, cu), seats = D.kind === 'upgrade' && D.up === 'addseats' ? D.add : D.seats, mon = PRICE[prod] * seats;
+  let v = { month: t.v * mon, pct: t.v / 100 * mon * (t.n || D.term), pricefix: (PRICE[prod] - t.v) * seats * D.term, days: mon / 30 * t.v, seats: Math.min(t.v, Math.floor(D.seats / 2)) * PRICE[prod] * D.term }[t.k] || 0;
+  if (t.d) v += mon / 30 * t.d;
+  return Math.round(v / 1000) * 1000;
+}
+function elig(p, D, cu) {
+  const no = why => ({ ok: false, why }), dd = dayN(D.date), prod = dealProd(D, cu);
+  if (p.st === 'draft' || p.st === 'back') return no('Chưa gửi duyệt');
+  if (isNaN(dd)) return no('Nhập ngày ký');
+  if (p.from && dd < dayN(p.from)) return no('Áp dụng từ ' + p.from);
+  if (p.to && dd > dayN(p.to)) return no('Đã kết thúc ' + p.to);
+  if (!p.txn.includes(D.kind)) return no('Chỉ áp khi ' + p.txn.map(k => TXN[k].toLowerCase()).join(', '));
+  const w = p.who;
+  if (w === 'new' && !(cu.type === 'new' || (cu.type === 'former' && cu.c.site !== D.site))) return no('Chỉ cho khách mới tại ' + D.site);
+  if (w === 'first' && cu.type !== 'new') return no('Chỉ cho khách đăng ký lần đầu');
+  if (w === 'current' && cu.type !== 'current') return no('Chỉ cho khách đang có hợp đồng');
+  if (w === 'former' && !(cu.type === 'former' && cu.em >= 6)) return no(cu.type === 'former' ? `Mới kết thúc ${cu.em} tháng, cần từ 6 tháng` : 'Chỉ cho khách đã kết thúc hợp đồng từ 6 tháng');
+  if (!p.prods.includes(prod)) return no('Không áp cho ' + PRODN[prod].toLowerCase());
+  if (!p.sites.includes(D.site)) return no('Không áp tại ' + D.site);
+  if (p.minTerm && D.term < p.minTerm) return no(`Hợp đồng tối thiểu ${p.minTerm} tháng`);
+  if (p.maxTerm && D.term > p.maxTerm) return no(`Chỉ cho gói ${p.minTerm || 1}–${p.maxTerm} tháng`);
+  if (p.minSeats && D.seats < p.minSeats) return no(`Từ ${p.minSeats} chỗ trở lên`);
+  if (p.prepay === 'full' && D.prepay < D.term) return no('Phải trả trước toàn bộ thời gian');
+  if (p.prepay > 0 && D.prepay < p.prepay) return no(`Trả trước tối thiểu ${p.prepay} tháng`);
+  if (p.nodebt && cu.c && cu.c.debt && cu.type !== 'new') return no('Còn công nợ quá hạn ' + money(cu.c.debt));
+  if (p.beforeEnd && cu.type === 'current' && dd > dayN(cu.c.to)) return no(`Phải ký trước khi hợp đồng hiện tại hết hạn (${cu.c.to})`);
+  const t = pickTier(p, D, cu);
+  if (!t) return no(p.by === 'up' ? 'Thêm từ 3 chỗ trở lên mới được hưởng' : p.by === 'tenure' ? 'Chưa thuê đủ 6 tháng' : 'Chưa đạt bậc thấp nhất');
+  return { ok: true, wait: p.st === 'wait', t, val: tierVal(t, D, cu) };
+}
+const refProg = D => progs().filter(p => p.who === 'ref' && p.sites.includes(D.site) && !isNaN(dayN(D.date)) && dayN(D.date) >= dayN(p.from) && (!p.to || dayN(D.date) <= dayN(p.to)))[0];
+const refWho = code => { const c = String(code || '').trim().toUpperCase(); return c && c === myCode() ? { n: S.prof.n || TR.n } : c === 'TRANG86' ? { n: TR.n } : c === 'PHUONG86' ? { n: 'Đặng Mai Phương' } : null; };
+function dlFrom(id, kind) {
+  const c = ctById(id); S.dl = Object.assign({}, S.dl, { ph: c.p, n: c.n, co: c.co, kind, prod: c.prod, site: c.site, seats: c.seats, term: kind === 'renew' ? 12 : c.trial ? 6 : 12, prepay: 1, date: TODAY, up: c.prod === 'flex' ? 'flex2fixed' : 'fixed2office', add: 3, ref: '', pick: '', gift: 0, err: '' });
+  go('C10');
+}
+function dlLead(i) { const l = allLeads()[i]; S.dl = Object.assign({}, S.dl, { ph: l.p, n: l.n, co: '', kind: 'new', prod: l.prod, site: l.site, seats: l.seats, term: l.prod === 'flex' ? 3 : 12, prepay: 1, date: TODAY, ref: '', pick: '', gift: 0, err: '' }); go('C10'); }
+const allLeads = () => (S.leads || []).concat(LEAD0);
+function dlSave() {
+  const D = S.dl, cu = ctCus(D.ph);
+  D.err = !cu ? 'Nhập SĐT người liên hệ (10 số).' : cu.type === 'new' && !D.n.trim() ? 'Nhập tên người liên hệ.' : D.seats < 1 || D.term < 1 ? 'Số chỗ và thời hạn phải từ 1.' : isNaN(dayN(D.date)) ? 'Ngày ký chưa đúng dạng dd/mm/yyyy.' : '';
+  const p = D.pick && D.pick !== 'none' ? progById(D.pick) : null, e = p ? elig(p, D, cu) : null;
+  if (!D.err && D.pick === '') D.err = 'Chọn một chương trình, hoặc "Không áp chương trình".';
+  if (!D.err && p && (!e.ok || e.wait)) D.err = 'Chương trình này chưa áp được cho hợp đồng.';
+  if (D.err) return render();
+  const ask = p && e.t.k === 'approve', prod = dealProd(D, cu), seats = D.kind === 'upgrade' && D.up === 'addseats' ? (cu.c.seats + D.add) : D.seats;
+  const rec = { id: 'HD-' + D.site.replace('Tiktak ', 'T').replace('Heritage Westlake', 'HW') + '-' + String(Date.now()).slice(-4), co: D.co || (cu.c ? cu.c.co : ''), n: D.n || (cu.c ? cu.c.n : ''), p: fmtPh(D.ph), site: D.site, prod, seats, from: D.date, to: endOf(D.date, D.term), debt: 0,
+    prog: p ? `${p.sh} · ${ask ? 'chờ duyệt ưu đãi riêng' : (p.by === 'gift' ? e.t.c : rewardText(e.t).toLowerCase())}` : '—', val: p && !ask ? e.val : 0, isNew: 1, st: ask ? 'ask' : '', trial: p && p.trial ? 1 : 0, kind: D.kind };
+  const r = refWho(D.ref), rp = refProg(D);
+  if (r && rp && D.kind === 'new') { rec.ref = r.n; S.refs = [{ id: 'rf' + Date.now().toString(36), f: rec.co ? `${rec.co} (${rec.n})` : rec.n, by: r.n, site: D.site, date: D.date, rev: 0, prog: rp.id, st: 'signed' }].concat(S.refs || []); }
+  S.deals = [rec].concat(S.deals || []);
+  toast(ask ? 'Đã gửi xin duyệt ưu đãi riêng cho hợp đồng từ 11 chỗ.' : `Đã ghi nhận hợp đồng ${rec.id}${p ? ' với ' + p.sh : ''}.`);
+  S.dl = Object.assign({}, S.dl, { ph: '', n: '', co: '', ref: '', pick: '', err: '' }); S.c9tab = 'act'; go('C9');
+}
+
+/* ================= CRM: Hợp đồng Tiktak ================= */
+const SALES = ['MK', 'Đỗ Minh Khang', 'Sales · Tiktak Co-working'];
+const prodTag = c => `${PRODN[c.prod]} · ${c.seats} chỗ`;
+scr({ code: 'C9', sys: 'web', grp: 'Hợp đồng Tiktak (web)', name: 'Hợp đồng Tiktak', f: [], user: SALES,
+  render: () => { const t = S.c9tab || 'exp', L = contracts(), cnt = k => L.filter(c => c.st !== 'ask' && ctState(c) === k).length;
+    const tab = (k, l, n) => `<button class="${t === k ? 'on' : ''}" onclick="S.c9tab='${k}';render()">${l}${n != null ? ` (${n})` : ''}</button>`;
+    const act = { exp: ['renew', 'Tra ưu đãi gia hạn'], try: ['new', 'Tư vấn ký dài hạn'], act: ['upgrade', 'Tra ưu đãi nâng cấp'], end: ['new', 'Mời quay lại'] }[t];
+    let body;
+    if (t === 'lead') body = `<div class="tbl"><table><thead><tr><th>Khách</th><th>SĐT</th><th>Quan tâm</th><th>Cơ sở</th><th>Nguồn</th><th>Lúc</th><th></th></tr></thead><tbody>
+      ${allLeads().map((l, i) => `<tr><td><b style="font-weight:500">${esc(l.n)}</b></td><td>${l.p}</td><td>${PRODN[l.prod]} · ${l.seats} chỗ</td><td>${l.site}</td><td>${esc(l.src)}</td><td>${l.at}</td><td class="num"><button class="btn btn-o btn-sm" onclick="dlLead(${i})">Tư vấn</button></td></tr>`).join('')}</tbody></table></div>`;
+    else if (t === 'ref') body = `<div class="tbl"><table><thead><tr><th>Khách được giới thiệu</th><th>Người giới thiệu</th><th>Cơ sở</th><th>Ký ngày</th><th>Chương trình</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+      ${allRefs().map(r => `<tr><td><b style="font-weight:500">${esc(r.f)}</b></td><td>${esc(r.by)}</td><td>${r.site}</td><td>${r.date}</td><td>${esc((progById(r.prog) || {}).sh || '')}</td><td><span class="tag ${REFST[r.st][0]}">${REFST[r.st][1]}</span></td><td class="num">${r.st === 'due' ? `<button class="btn btn-p btn-sm" onclick="S.refPaid=true;notify('Bạn nhận Voucher Tiktak 500.000đ','Vừa xong · quà giới thiệu ${esc(r.f.replace(/'/g, ''))}',&quot;S.ofk='ref';go('A10')&quot;);toast('Đã cấp voucher 500.000đ vào app của ${esc(r.by)}.');render()">Cấp voucher</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
+    else { const rows = L.filter(c => t === 'act' ? ctState(c) !== 'end' : c.st !== 'ask' && ctState(c) === t);
+      body = `<div class="tbl"><table><thead><tr><th>Hợp đồng</th><th>Người liên hệ</th><th>Cơ sở</th><th>Sản phẩm</th><th>Thời hạn</th><th>Ưu đãi đang hưởng</th><th class="num">Công nợ quá hạn</th><th></th></tr></thead><tbody>
+      ${rows.length ? rows.map(c => { const dl = daysLeft(c); return `<tr><td><b style="font-weight:500">${c.id}</b>${c.isNew ? ' <span class="tag b">Mới ghi nhận</span>' : ''}${c.st === 'ask' ? ' <span class="tag o">Chờ duyệt</span>' : ''}<div class="small muted">${esc(c.co || 'Cá nhân')}</div></td><td>${esc(c.n)}<div class="small muted">${c.p}</div></td><td>${c.site}</td><td>${prodTag(c)}${c.monthly ? '<div class="small muted">gói tháng</div>' : ''}</td>
+        <td>${c.from} – ${c.to}<div class="small ${dl < 0 ? 'muted' : dl <= 10 ? 'perr' : dl <= 60 ? '' : 'muted'}" style="margin:0">${dl < 0 ? `đã kết thúc ${monthsBetween(c.to, TODAY)} tháng` : `còn ${dl} ngày`}</div></td><td>${esc(c.prog)}${c.ref ? `<div class="small muted">Giới thiệu bởi ${esc(c.ref)}</div>` : ''}</td><td class="num">${c.debt ? `<b style="color:var(--error-ink)">${money(c.debt)}</b>` : '—'}</td>
+        <td class="num">${act && c.st !== 'ask' && !(t === 'act' && c.isNew) ? `<button class="btn btn-o btn-sm" onclick="dlFrom('${c.id}','${act[0]}')">${act[1]}</button>` : ''}</td></tr>`; }).join('') : '<tr><td colspan="8" class="muted" style="text-align:center;padding:30px">Không có hợp đồng ở mục này.</td></tr>'}</tbody></table></div>`; }
+    return crumb(['CRM Hub', 'C1'], 'Hợp đồng Tiktak') + head('Hợp đồng Tiktak', `Hợp đồng thuê chỗ, văn phòng nạp từ file của Tiktak · lần nạp gần nhất ${S.ctSync || '08:30 04/12/2026'}`, `<button class="btn btn-o" onclick="S.ctSync='09:41 04/12/2026';toast('Đã nạp hop-dong-tiktak-04-12.xlsx: 214 hợp đồng, 3 khách có công nợ quá hạn.');render()">Nạp file hợp đồng</button><button class="btn btn-p" onclick="S.dl=Object.assign({},S.dl,{ph:'',n:'',co:'',kind:'new',ref:'',pick:'',err:''});go('C10')">Tra ưu đãi cho khách</button>`) + `
+    <div class="tabs">${tab('exp', 'Sắp hết hạn 60 ngày', cnt('exp'))}${tab('try', 'Gói trải nghiệm sắp hết', cnt('try'))}${tab('act', 'Đang hiệu lực', L.filter(c => ctState(c) !== 'end').length)}${tab('end', 'Đã kết thúc', cnt('end'))}${tab('lead', 'Đăng ký tư vấn từ app', allLeads().length)}${tab('ref', 'Giới thiệu', allRefs().length)}</div>${body}`; } });
+
+const optS = (v, cur, l) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${l || v}</option>`;
+const numF = (id, k, label, unit) => `<div class="fld"><label>${label}</label><div style="position:relative"><input id="${id}" class="inp" inputmode="numeric" value="${S.dl[k]}" oninput="S.dl.${k}=toInt(this.value);S.dl.err='';render()"><span class="muted" style="position:absolute;right:12px;top:11px">${unit || ''}</span></div></div>`;
+scr({ code: 'C10', sys: 'web', grp: 'Hợp đồng Tiktak (web)', name: 'Tra ưu đãi khi ký hợp đồng', f: [], user: SALES,
+  render: () => { const D = S.dl, cu = ctCus(D.ph), cur = cu && cu.type === 'current';
+    if (!cur && D.kind !== 'new') D.kind = 'new';
+    const R = cu ? progs().filter(p => p.who !== 'ref').map(p => Object.assign({ p }, elig(p, D, cu))) : [];
+    const ok = R.filter(x => x.ok && !x.wait).sort((a, b) => b.val - a.val), wait = R.filter(x => x.ok && x.wait), bad = R.filter(x => !x.ok);
+    if (D.pick && D.pick !== 'none' && !ok.some(x => x.p.id === D.pick)) D.pick = '';
+    const rp = refProg(D), rw = refWho(D.ref), mon = PRICE[dealProd(D, cu)] * D.seats, refT = rp && rp.by === 'rev' ? rp.tiers.filter(t => mon * Math.min(3, D.term) / 1e6 > t.lo).pop() : rp ? rp.tiers[0] : null;
+    const cuBox = !cu ? '<p class="muted mb0">Nhập SĐT để biết khách mới, khách đang thuê hay khách cũ.</p>'
+      : cu.type === 'new' ? `<div class="row" style="margin-bottom:10px"><span class="tag b">Khách mới</span><span class="small muted">Chưa có hợp đồng ở Tiktak</span></div><div class="grid g2"><div class="fld mb0"><label>Tên người liên hệ</label><input id="dlN" class="inp" value="${esc(D.n)}" oninput="S.dl.n=this.value;S.dl.err=''"></div><div class="fld mb0"><label>Công ty (nếu có)</label><input id="dlCo" class="inp" value="${esc(D.co)}" oninput="S.dl.co=this.value"></div></div>`
+      : `<div class="row" style="margin-bottom:6px"><span class="tag ${cu.type === 'current' ? 'g' : ''}">${cu.type === 'current' ? 'Đang thuê' : 'Khách cũ'}</span><b>${esc(cu.c.n)}</b><span class="small muted">${esc(cu.c.co || 'Cá nhân')}</span></div>
+        <p class="small mb0">${prodTag(cu.c)} · ${cu.c.site} · ${cu.c.from} – ${cu.c.to}${cu.type === 'current' ? ` · đã thuê ${cu.tenure} tháng` : ` · kết thúc ${cu.em} tháng trước`}</p>${cu.c.debt ? `<div class="al e mt8 mb0"><b>Công nợ quá hạn ${money(cu.c.debt)}</b>Các chương trình yêu cầu không có công nợ sẽ không áp được.</div>` : ''}`;
+    const kindBtn = (k, l) => `<button class="${D.kind === k ? 'on' : ''}" ${k !== 'new' && !cur ? 'disabled title="Chỉ cho khách đang thuê"' : ''} onclick="S.dl.kind='${k}';S.dl.pick='';render()">${l}</button>`;
+    const row = x => { const p = x.p, on = D.pick === p.id;
+      return `<div class="pick radio${on ? ' on' : ''}" onclick="S.dl.pick='${p.id}';S.dl.err='';render()"><span class="ck"></span><div style="flex:1"><b style="font-weight:600">${p.sh}</b> <span class="small muted">${p.y === 2026 ? 'chính sách 2026' : 'năm 2027'}</span>${x === ok[0] && ok.length > 1 && x.val ? ' <span class="tag g">Lợi nhất cho khách</span>' : ''}
+        <div class="small">${x.t.c}: ${p.by === 'gift' ? 'khách chọn 1 gói quà' : rewardText(x.t).toLowerCase()}</div></div><b>${x.t.k === 'approve' ? 'Cần duyệt' : x.val ? '≈ ' + money(x.val) : ''}</b></div>
+        ${on && p.by === 'gift' ? `<div style="margin:-2px 0 10px 30px">${p.tiers.map((g, i) => `<div class="pick radio${(D.gift || 0) === i ? ' on' : ''}" style="padding:8px 12px" onclick="event.stopPropagation();S.dl.gift=${i};render()"><span class="ck"></span><div><b style="font-weight:500">${g.c}</b><div class="small muted">${g.r}</div></div></div>`).join('')}</div>` : ''}`; };
+    return crumb(['CRM Hub', 'C1'], ['Hợp đồng Tiktak', 'C9'], 'Tra ưu đãi') + head('Tra ưu đãi khi ký hợp đồng', 'Nhập khách và hợp đồng sắp ký. Hệ thống kiểm tra điều kiện từng chương trình và tính quyền lợi.') + `
+    <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start"><div>
+      <div class="card"><h3>Khách</h3><div class="fld"><label>SĐT người liên hệ</label><div class="srch">${IC.search}<input id="dlPh" class="inp" inputmode="numeric" placeholder="Ví dụ: 0909 553 287" value="${esc(D.ph)}" oninput="S.dl.ph=this.value;S.dl.pick='';S.dl.err='';render()"></div></div>${cuBox}</div>
+      <div class="card"><h3>Hợp đồng sắp ký</h3>
+        <div class="tabs" style="margin-bottom:14px">${kindBtn('new', 'Ký mới')}${kindBtn('renew', 'Gia hạn')}${kindBtn('upgrade', 'Nâng cấp')}</div>
+        ${D.kind === 'upgrade' ? `<div class="grid g2"><div class="fld"><label>Hình thức nâng cấp</label><select class="inp" onchange="S.dl.up=this.value;S.dl.pick='';render()">${Object.keys(UPN).map(k => optS(k, D.up, UPN[k])).join('')}</select></div>${D.up === 'addseats' ? numF('dlAdd', 'add', 'Số chỗ thêm', 'chỗ') : '<div></div>'}</div>` : ''}
+        <div class="grid g2"><div class="fld"><label>Sản phẩm</label><select class="inp" ${D.kind === 'upgrade' ? 'disabled' : ''} onchange="S.dl.prod=this.value;S.dl.pick='';render()">${Object.keys(PRODN).map(k => optS(k, dealProd(D, cu), PRODN[k])).join('')}</select></div>
+          <div class="fld"><label>Cơ sở</label><select class="inp" onchange="S.dl.site=this.value;S.dl.pick='';render()">${TT_SITES.map(s => optS(s, D.site)).join('')}</select></div></div>
+        <div class="grid g3">${D.kind === 'upgrade' && D.up === 'addseats' ? '<div></div>' : numF('dlSeats', 'seats', 'Số chỗ', 'chỗ')}${numF('dlTerm', 'term', 'Thời hạn', 'tháng')}${numF('dlPre', 'prepay', 'Trả trước', 'tháng')}</div>
+        <div class="grid g2"><div class="fld mb0"><label>Ngày ký</label><input id="dlDate" class="inp" value="${esc(D.date)}" oninput="S.dl.date=this.value;S.dl.pick='';render()"><div class="row mt8" style="gap:6px"><span class="chipf${D.date === TODAY ? ' on' : ''}" onclick="S.dl.date=TODAY;S.dl.pick='';render()">Hôm nay</span><span class="chipf${D.date === '05/01/2027' ? ' on' : ''}" onclick="S.dl.date='05/01/2027';S.dl.pick='';render()">05/01/2027</span></div></div>
+          <div class="fld mb0"><label>Mã người giới thiệu (nếu có)</label><input id="dlRef" class="inp" placeholder="Ví dụ: TRANG86" value="${esc(D.ref)}" oninput="S.dl.ref=this.value;render()">${D.ref ? `<div class="small mt8 ${rw ? 'muted' : 'perr'}">${rw ? `${rw.n}${rp ? ` · nhận ${refT ? rewardText(refT).toLowerCase() : 'voucher'} khi khách trả đủ 3 tháng đầu` : ' · chưa có chương trình giới thiệu tại cơ sở này'}` : 'Không tìm thấy mã này'}</div>` : ''}</div></div>
+      </div></div>
+    <div><div class="card"><h3>Ưu đãi áp được <span class="small muted" style="font-weight:400">· chọn một, không cộng dồn</span></h3>
+        ${!cu ? '<p class="muted mb0">Nhập SĐT khách trước.</p>' : `${ok.length ? ok.map(row).join('') : '<p class="muted">Không có chương trình nào áp được cho hợp đồng này.</p>'}
+        <div class="pick radio${D.pick === 'none' ? ' on' : ''}" onclick="S.dl.pick='none';S.dl.err='';render()"><span class="ck"></span><div>Không áp chương trình</div></div>`}</div>
+      ${wait.length ? `<div class="card"><h3>Đủ điều kiện nhưng chương trình chưa duyệt</h3>${wait.map(x => `<div class="sumrow"><span>${x.p.sh} · ${x.t.c}: ${x.t.k === 'approve' ? 'ưu đãi riêng' : rewardText(x.t).toLowerCase()}</span><button class="lk" onclick="S.prog='${x.p.id}';go('R13')">Mở để duyệt</button></div>`).join('')}</div>` : ''}
+      ${cu && bad.length ? `<details class="card"><summary style="cursor:pointer;font-weight:600">Chưa đủ điều kiện (${bad.length})</summary><div class="mt8">${bad.map(x => `<div class="sumrow"><span>${x.p.sh} <span class="small muted">${x.p.y}</span></span><span class="small">${x.why}</span></div>`).join('')}</div></details>` : ''}
+      ${D.err ? `<p class="perr">${D.err}</p>` : ''}
+      <div class="row mt16"><button class="btn btn-g" onclick="go('C9')">Về danh sách hợp đồng</button><span class="sp"></span><button class="btn btn-p" onclick="dlSave()">${(ok.find(x => x.p.id === D.pick) || {}).t && ok.find(x => x.p.id === D.pick).t.k === 'approve' ? 'Gửi xin duyệt ưu đãi riêng' : 'Ghi nhận vào hợp đồng'}</button></div></div></div>`; } });
+
+/* ================= RE-MKT: Chương trình thuê chỗ Tiktak ================= */
+const TTMKT = ['NT', 'Ngô Thanh Tâm', 'Marketing · Tiktak Co-working'], TTQL = ['MĐ', 'Trần Minh Đức', 'Quản lý đơn vị · Tiktak Co-working'];
+const usedOf = p => (p.used || 0) + (S.deals || []).filter(d => d.prog.startsWith(p.sh + ' ·')).length;
+scr({ code: 'R12', sys: 'web', grp: 'Re-MKT (web)', name: 'Chương trình thuê chỗ Tiktak', f: [], user: TTMKT,
+  render: () => { const t = S.r12tab || 'y27', L = progs().filter(p => t === 'all' || (t === 'y27' ? p.y === 2027 : p.y === 2026));
+    return crumb('Re-MKT', 'Chương trình thuê chỗ Tiktak') + head('Chương trình thuê chỗ Tiktak', 'Ưu đãi gắn với hợp đồng thuê chỗ ngồi, văn phòng. Sales áp khi ký hợp đồng.', `<button class="btn btn-p" onclick="newProg()">${IC.plus} Tạo chương trình</button>`) + `
+    <div class="tabs">${[['y27', 'Năm 2027', progs().filter(p => p.y === 2027).length], ['y26', 'Đang chạy 2026', progs().filter(p => p.y === 2026).length], ['all', 'Tất cả', progs().length]].map(([k, l, n]) => `<button class="${t === k ? 'on' : ''}" onclick="S.r12tab='${k}';render()">${l} (${n})</button>`).join('')}</div>
+    <div class="tbl"><table><thead><tr><th>Chương trình</th><th>Đối tượng</th><th>Ưu đãi</th><th>Cơ sở</th><th>Thời gian</th><th>Trạng thái</th><th class="num">Hợp đồng đã áp</th></tr></thead><tbody>
+    ${L.map(p => `<tr class="click" onclick="S.prog='${p.id}';S.cErr='';go('R13')"><td><b style="font-weight:500">${esc(p.n)}</b>${p.mine ? ' <span class="tag b">Mới</span>' : ''}</td><td class="small">${WHO[p.who]}</td><td class="small">${esc(tierSum(p, 2))}</td><td class="small">${esc(siteT(p))}</td><td class="small">${periodT(p)}</td><td>${stTag(p.st)}</td><td class="num">${p.who === 'ref' ? allRefs().filter(r => r.prog === p.id).length + ' lượt' : fmt(usedOf(p))}</td></tr>`).join('')}
+    </tbody></table></div>`; } });
+
+const condList = p => [WHO[p.who], 'Giao dịch: ' + p.txn.map(k => TXN[k].toLowerCase()).join(', '), 'Sản phẩm: ' + p.prods.map(k => PRODN[k].toLowerCase()).join(', '),
+  p.minTerm ? `Hợp đồng tối thiểu ${p.minTerm} tháng${p.maxTerm ? `, tối đa ${p.maxTerm} tháng` : ''}` : '', p.minSeats ? `Từ ${p.minSeats} chỗ trở lên` : '', p.prepay === 'full' ? 'Trả trước toàn bộ thời gian' : p.prepay ? `Trả trước tối thiểu ${p.prepay} tháng` : '',
+  p.nodebt ? 'Không có công nợ quá hạn' : '', p.beforeEnd ? 'Ký trước khi hợp đồng hiện tại kết thúc' : '', 'Không cộng dồn với chương trình khác'].concat(p.rules || []).filter(Boolean);
+scr({ code: 'R13', sys: 'web', grp: 'Re-MKT (web)', name: 'Chi tiết chương trình thuê chỗ', f: [], nav: 'R12', get user() { const p = progById(S.prog); return p && p.st === 'wait' ? TTQL : TTMKT; },
+  render: () => { const p = progById(S.prog) || progById('P1'), wait = p.st === 'wait', note = (S.progNote || {})[p.id] || '', n = usedOf(p);
+    return crumb(['Re-MKT', 'R1'], ['Chương trình thuê chỗ Tiktak', 'R12'], esc(p.sh)) + head(esc(p.n), `Tiktak Co-working · ${p.y === 2026 ? 'chính sách năm 2026' : 'năm 2027'} · ${periodT(p)}`, `${stTag(p.st)}<button class="btn btn-o" onclick="editProg('${p.id}')">Sửa</button>${progLive(p) && p.who !== 'ref' ? `<button class="btn btn-p" onclick="S.camp=newCampObj('tt','${p.seg || ''}','${p.id}');S.camp.ch.sales=true;S.camp.until='${p.to || '31/12/2027'}';S.cErr='';go('R2')">Tạo campaign</button>` : ''}`) + `
+    <div class="grid" style="grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start"><div>
+      <div class="card"><h3>Ưu đãi theo ${BY[p.by].toLowerCase()}</h3><div class="tbl"><table><thead><tr><th>${p.by === 'gift' ? 'Gói' : 'Bậc'}</th><th>Ưu đãi</th><th class="num">Ví dụ quyền lợi</th></tr></thead><tbody>
+        ${p.tiers.map(t => { const D = { kind: p.txn[0], prod: p.prods.includes('fixed') ? 'fixed' : p.prods[0], site: (t.g || p.sites)[0], seats: p.by === 'seats' ? t.lo : p.prods.includes('office') && p.prods.length === 1 ? 6 : 1, term: p.by === 'term' || p.by === 'site' ? t.lo : p.maxTerm || 12, up: t.key || 'flex2fixed', add: 3, gift: 0 };
+          const v = t.k === 'gift' || t.k === 'approve' || t.k === 'voucher' ? 0 : tierVal(t, D, { c: { prod: 'flex' } });
+          return `<tr><td>${t.c}</td><td><b style="font-weight:500">${rewardText(t)}</b></td><td class="num small">${t.k === 'voucher' ? money(t.v) : v ? `≈ ${money(v)}<div class="muted">${PRODN[D.prod].toLowerCase()}, ${D.seats} chỗ</div>` : '—'}</td></tr>`; }).join('')}</tbody></table></div>
+        <p class="small muted mt8 mb0">Ví dụ tính theo giá niêm yết mẫu: linh hoạt 3.000.000đ, cố định 3.800.000đ, văn phòng 4.500.000đ mỗi chỗ mỗi tháng.</p></div>
+      <div class="card"><h3>Điều kiện</h3><ul style="margin:0;padding-left:18px;line-height:1.8">${condList(p).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+      <div class="card"><h3>Phạm vi</h3><div class="row" style="flex-wrap:wrap;gap:6px">${TT_SITES.map(s => `<span class="tag ${p.sites.includes(s) ? 'tt' : ''}" style="${p.sites.includes(s) ? '' : 'opacity:.45'}">${s}</span>`).join('')}</div>${p.siteNote ? `<p class="small muted mt8 mb0">${esc(p.siteNote)}</p>` : ''}</div>
+    </div><div>
+      <div class="card"><h3>Khách thấy trên app</h3><div class="vt"><div class="stub tt">Tiktak</div><div class="body"><b>${esc(p.sh)}</b><span>${esc(p.desc)}</span></div></div><p class="small muted mt8 mb0">Hiện trong trang Tiktak của app, có nút Đăng ký tư vấn.</p></div>
+      <div class="card"><h3>Sales làm gì</h3><p class="mb0">${p.who === 'ref' ? 'Khi ký hợp đồng, nhập mã người giới thiệu ở màn Tra ưu đãi. Đủ 3 tháng thanh toán, cấp voucher ở mục Giới thiệu.' : 'Mở CRM Hub, Tra ưu đãi khi ký hợp đồng, nhập SĐT khách và hợp đồng sắp ký. Hệ thống kiểm tra điều kiện, tính quyền lợi; Sales chọn một chương trình và ghi nhận.'}</p></div>
+      <div class="card"><h3>Kết quả</h3>${p.y === 2026 || n ? `<dl class="dl" style="grid-template-columns:1fr auto"><dt>${p.who === 'ref' ? 'Lượt giới thiệu' : 'Hợp đồng đã áp'}</dt><dd class="num">${p.who === 'ref' ? allRefs().filter(r => r.prog === p.id).length : fmt(n)}</dd>${p.conv ? `<dt>Chuyển sang hợp đồng dài hạn</dt><dd class="num">${p.conv} (${pct(p.conv, p.used)})</dd>` : ''}<dt>Đăng ký tư vấn từ app</dt><dd class="num">${allLeads().filter(l => l.src.includes(p.sh)).length}</dd></dl>` : '<p class="muted mb0">Chưa có hợp đồng áp chương trình này.</p>'}</div>
+      ${wait ? `<div class="card"><h3>Duyệt chương trình</h3><div class="fld"><label>Ghi chú cho người tạo (bắt buộc nếu trả lại)</label><textarea id="pgNote" class="inp" oninput="S.progNote['${p.id}']=this.value">${esc(note)}</textarea></div>${S.cErr ? `<p class="perr">${S.cErr}</p>` : ''}
+        <div class="row"><button class="btn btn-d" onclick="if(!(S.progNote['${p.id}']||'').trim()){S.cErr='Ghi lý do trả lại.';render()}else{S.cErr='';setProgSt('${p.id}','back');toast('Đã trả lại chương trình.','i');go('R12')}">Trả lại</button><span class="sp"></span><button class="btn btn-p" onclick="S.cErr='';setProgSt('${p.id}',dayN('${p.from}')>dayN(TODAY)?'sched':'run');toast('Đã duyệt. Chương trình chạy từ ${p.from}.');render()">Duyệt chương trình</button></div></div>` : ''}
+    </div></div>`; } });
+
+/* ---------- Tạo, sửa chương trình ---------- */
+const PG0 = { id: '', y: 2027, n: '', sh: '', goal: '', desc: '', who: 'new', txn: ['new'], prods: ['fixed', 'office'], by: 'term', tiers: [{ c: '6 tháng', lo: 6, k: 'month', v: 1 }], minTerm: 6, maxTerm: 0, minSeats: 0, prepay: 0, nodebt: 1, beforeEnd: 0, rules: [], sites: ['Tiktak 5'], from: '01/01/2027', to: '31/12/2027' };
+function newProg() { S.pg = JSON.parse(JSON.stringify(PG0)); S.pgErr = ''; go('R14'); }
+function editProg(id) { S.pg = JSON.parse(JSON.stringify(progById(id))); S.pgErr = ''; go('R14'); }
+function pgTpl(id) { const p = JSON.parse(JSON.stringify(progById(id))); S.pg = Object.assign(p, { id: '', n: p.n + ' (bản mới)', y: 2027, from: '01/01/2027', to: '31/12/2027' }); S.pgErr = ''; render(); }
+const pgTog = (k, v) => { const a = S.pg[k]; const i = a.indexOf(v); if (i >= 0) { if (a.length > 1) a.splice(i, 1); } else a.push(v); S.pgErr = ''; render(); };
+function pgSave(st) {
+  const g = S.pg;
+  S.pgErr = !g.n.trim() ? 'Đặt tên chương trình.' : !g.tiers.length ? 'Thêm ít nhất một bậc ưu đãi.' : g.tiers.some(t => !String(t.c).trim()) ? 'Mỗi bậc cần điều kiện bậc.' : g.tiers.some(t => !['gift', 'approve'].includes(t.k) && !(t.v > 0)) ? 'Mỗi bậc cần giá trị ưu đãi lớn hơn 0.' : !g.sites.length ? 'Chọn ít nhất một cơ sở.' : isNaN(dayN(g.from)) || (g.to && isNaN(dayN(g.to))) ? 'Ngày chưa đúng dạng dd/mm/yyyy.' : g.to && dayN(g.to) < dayN(g.from) ? 'Ngày kết thúc trước ngày bắt đầu.' : '';
+  if (S.pgErr) return render();
+  if (!g.sh.trim()) g.sh = g.n.split(':')[0].trim();
+  g.st = st;
+  if (g.id && PROGS0.some(p => p.id === g.id)) { S.progEd[g.id] = JSON.parse(JSON.stringify(g)); delete S.progSt[g.id]; }
+  else { if (!g.id) g.id = 'U' + Date.now().toString(36); g.mine = 1; S.progs = [JSON.parse(JSON.stringify(g))].concat((S.progs || []).filter(p => p.id !== g.id)); }
+  S.prog = g.id; toast(st === 'wait' ? `Đã gửi ${TTQL[1]} duyệt.` : 'Đã lưu bản nháp.', st === 'wait' ? '' : 'i'); go('R13');
+}
+const pgOpt = (k, v, t) => `<button class="opt${S.pg[k] === v ? ' on' : ''}" onclick="S.pg.${k}='${v}';S.pgErr='';render()"><b>${t}</b></button>`;
+const pgChip = (k, v, t) => `<span class="chipf${S.pg[k].includes(v) ? ' on' : ''}" onclick="pgTog('${k}','${v}')">${t}</span>`;
+const pgNum = (k, label, unit) => `<div class="fld"><label>${label}</label><div style="position:relative"><input id="pg_${k}" class="inp" inputmode="numeric" value="${S.pg[k] || ''}" placeholder="—" oninput="S.pg.${k}=toInt(this.value);S.pgErr='';render()"><span class="muted" style="position:absolute;right:12px;top:11px">${unit}</span></div></div>`;
+scr({ code: 'R14', sys: 'web', grp: 'Re-MKT (web)', name: 'Tạo chương trình thuê chỗ', f: [], nav: 'R12', user: TTMKT,
+  render: () => { if (!S.pg) S.pg = JSON.parse(JSON.stringify(PG0)); const g = S.pg, unitV = { term: 'tháng', seats: 'chỗ', tenure: 'tháng', rev: 'triệu' }[g.by];
+    const tierRow = (t, i) => `<tr><td><input id="pgc${i}" class="inp" value="${esc(t.c)}" oninput="S.pg.tiers[${i}].c=this.value;S.pgErr=''"></td>
+      ${unitV ? `<td><input id="pglo${i}" class="inp" inputmode="numeric" style="width:70px" value="${t.lo || ''}" oninput="S.pg.tiers[${i}].lo=toInt(this.value)"></td><td><input id="pghi${i}" class="inp" inputmode="numeric" style="width:70px" placeholder="—" value="${t.hi || ''}" oninput="S.pg.tiers[${i}].hi=toInt(this.value)||0"></td>` : g.by === 'up' ? `<td colspan="2"><select class="inp" onchange="S.pg.tiers[${i}].key=this.value">${Object.keys(UPN).map(k => optS(k, t.key, UPN[k])).join('')}</select></td>` : '<td colspan="2" class="muted small">—</td>'}
+      <td><select class="inp" onchange="S.pg.tiers[${i}].k=this.value;S.pgErr='';render()">${Object.keys(KIND).map(k => optS(k, t.k, KIND[k])).join('')}</select></td>
+      <td>${t.k === 'gift' ? `<input id="pgr${i}" class="inp" placeholder="Mô tả quà" value="${esc(t.r || '')}" oninput="S.pg.tiers[${i}].r=this.value">` : t.k === 'approve' ? '<span class="muted small">Duyệt theo từng hợp đồng</span>' : `<input id="pgv${i}" class="inp" inputmode="decimal" style="width:120px" value="${t.k === 'month' ? fmtM(t.v || '') : fmt(t.v || 0)}" oninput="S.pg.tiers[${i}].v=${t.k === 'month' ? "parseFloat(this.value.replace(',','.'))||0" : 'toInt(this.value)'};S.pgErr='';render()">`}</td>
+      <td>${t.k === 'pct' ? `<input id="pgn${i}" class="inp" inputmode="numeric" style="width:70px" placeholder="cả HĐ" value="${t.n || ''}" oninput="S.pg.tiers[${i}].n=toInt(this.value)">` : ''}</td>
+      <td class="num"><button class="lk" onclick="S.pg.tiers.splice(${i},1);render()">Xoá</button></td></tr>`;
+    return crumb(['Re-MKT', 'R1'], ['Chương trình thuê chỗ Tiktak', 'R12'], g.id ? 'Sửa' : 'Tạo mới') + head(g.id ? 'Sửa chương trình' : 'Tạo chương trình thuê chỗ', 'Dựng chương trình bằng đối tượng, điều kiện và bậc ưu đãi.') + `
+    <div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:16px"><span class="small muted">Lấy mẫu từ</span>${progs().filter(p => p.id[0] !== 'U').map(p => `<span class="chipf" onclick="pgTpl('${p.id}')">${p.sh}</span>`).join('')}</div>
+    <div class="ob"><div>
+      <div class="ob-sec"><h3><i>1</i>Tên và mục tiêu</h3><div class="grid g2"><div class="fld"><label>Tên chương trình</label><input id="pgN" class="inp" value="${esc(g.n)}" oninput="S.pg.n=this.value;S.pgErr=''"></div><div class="fld"><label>Tên ngắn</label><input id="pgSh" class="inp" value="${esc(g.sh)}" oninput="S.pg.sh=this.value"></div></div>
+        <div class="fld"><label>Mục tiêu</label><input id="pgGoal" class="inp" value="${esc(g.goal)}" oninput="S.pg.goal=this.value"></div><div class="fld mb0"><label>Mô tả cho khách trên app</label><input id="pgDesc" class="inp" value="${esc(g.desc)}" oninput="S.pg.desc=this.value"></div></div>
+      <div class="ob-sec"><h3><i>2</i>Đối tượng</h3><div class="opts c3">${Object.keys(WHO).map(k => pgOpt('who', k, WHO[k])).join('')}</div>
+        <div class="row mt16" style="gap:8px;flex-wrap:wrap"><span class="small muted" style="width:110px">Giao dịch</span>${Object.keys(TXN).map(k => pgChip('txn', k, TXN[k])).join('')}</div>
+        <div class="row mt8" style="gap:8px;flex-wrap:wrap"><span class="small muted" style="width:110px">Sản phẩm</span>${Object.keys(PRODN).map(k => pgChip('prods', k, PRODN[k])).join('')}</div></div>
+      <div class="ob-sec"><h3><i>3</i>Bậc ưu đãi</h3><div class="fld" style="max-width:420px"><label>Chia bậc theo</label><select class="inp" onchange="S.pg.by=this.value;render()">${Object.keys(BY).filter(k => k !== 'site' || g.by === 'site').map(k => optS(k, g.by, BY[k])).join('')}</select></div>
+        <div class="tbl"><table><thead><tr><th>Điều kiện bậc</th><th>${unitV ? 'Từ (' + unitV + ')' : ''}</th><th>${unitV ? 'Đến' : ''}</th><th>Loại ưu đãi</th><th>Giá trị</th><th>${g.tiers.some(t => t.k === 'pct') ? 'Trong (tháng)' : ''}</th><th></th></tr></thead><tbody>${g.tiers.map(tierRow).join('')}</tbody></table></div>
+        <button class="lk mt8" onclick="S.pg.tiers.push({c:'',lo:0,k:'month',v:1});render()">+ Thêm bậc</button></div>
+      <div class="ob-sec"><h3><i>4</i>Điều kiện thêm</h3><div class="grid g4">${pgNum('minTerm', 'Hợp đồng tối thiểu', 'tháng')}${pgNum('maxTerm', 'Hợp đồng tối đa', 'tháng')}${pgNum('minSeats', 'Số chỗ tối thiểu', 'chỗ')}${g.prepay === 'full' ? '<div class="fld"><label>Trả trước</label><input class="inp" value="Toàn bộ" disabled></div>' : pgNum('prepay', 'Trả trước tối thiểu', 'tháng')}</div>
+        ${[['nodebt', 'Không có công nợ quá hạn'], ['beforeEnd', 'Ký trước khi hợp đồng hiện tại kết thúc']].map(([k, l]) => `<div class="pick${g[k] ? ' on' : ''}" onclick="S.pg.${k}=S.pg.${k}?0:1;render()"><span class="ck"></span><div>${l}</div></div>`).join('')}
+        <div class="pick${g.prepay === 'full' ? ' on' : ''}" onclick="S.pg.prepay=S.pg.prepay==='full'?0:'full';render()"><span class="ck"></span><div>Trả trước toàn bộ thời gian</div></div>
+        <div class="pick on off"><span class="ck"></span><div>Không cộng dồn với chương trình khác</div></div>
+        <div class="fld mt16 mb0"><label>Điều kiện khác (mỗi dòng một điều)</label><textarea id="pgRules" class="inp" oninput="S.pg.rules=this.value.split('\\n')">${esc((g.rules || []).join('\n'))}</textarea></div></div>
+      <div class="ob-sec"><h3><i>5</i>Phạm vi và thời gian</h3><div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:12px">${TT_SITES.map(s => pgChip('sites', s, s)).join('')}</div>
+        <div class="grid g3"><div class="fld mb0"><label>Từ ngày</label><input id="pgFrom" class="inp" value="${esc(g.from)}" oninput="S.pg.from=this.value"></div><div class="fld mb0"><label>Đến ngày (để trống nếu không hạn)</label><input id="pgTo" class="inp" value="${esc(g.to)}" oninput="S.pg.to=this.value"></div></div></div>
+      ${S.pgErr ? `<p class="perr">${S.pgErr}</p>` : ''}
+      <div class="row"><button class="btn btn-g" onclick="S.pgErr='';go(S.pg.id?'R13':'R12')">Huỷ</button><span class="sp"></span><button class="btn btn-o" onclick="pgSave('draft')">Lưu nháp</button><button class="btn btn-p" onclick="pgSave('wait')">Gửi duyệt</button></div>
+    </div>
+    <div class="pv-voucher"><div class="card"><h3>Xem trước</h3><div class="vt"><div class="stub tt">Tiktak</div><div class="body"><b>${esc(g.sh || g.n || 'Chương trình mới')}</b><span>${esc(g.desc || '')}</span></div></div>
+      <div class="rule"><b>Đối tượng:</b> ${WHO[g.who]}</div><div class="rule"><b>Ưu đãi:</b> ${g.tiers.map(t => `${esc(t.c)}: ${esc(rewardText(t).toLowerCase())}`).join('<br>')}</div><div class="rule"><b>Cơ sở:</b> ${g.sites.join(', ')}</div></div></div></div>`; } });
+
+/* ================= APP: ưu đãi thuê chỗ, giới thiệu bạn ================= */
+const appProgs = () => progs().filter(p => progLive(p) && p.who !== 'ref');
+const refLive = () => progs().filter(p => progLive(p) && p.who === 'ref');
+function leadSend() {
+  const p = progById(S.prog), f = S.lf || {};
+  if (!(f.seats > 0)) { S.lfErr = 'Nhập số chỗ cần thuê.'; return render(); }
+  S.leads = [{ n: S.prof.n || 'Khách app', p: S.appPhone, prod: f.prod || p.prods[0], site: f.site || p.sites[0], seats: f.seats, at: '04/12/2026 09:41', src: 'App · ' + p.sh }].concat(S.leads || []);
+  S.sheet = null; S.lfErr = '';
+  notify('Đã gửi đăng ký tư vấn', `Vừa xong · Sales Tiktak gọi lại trong 1 ngày làm việc`, "go('A16')"); S.notif[0].unread = 0;
+  toast('Đã gửi. Sales Tiktak sẽ gọi lại cho bạn.'); render();
+}
+function leadSheet(p) {
+  if (S.sheet !== 'lead') return '';
+  const f = S.lf || (S.lf = { prod: p.prods[0], site: p.sites[0], seats: 1, when: 'Tháng này' });
+  return sheet('Đăng ký tư vấn', `<div class="mfield"><label>Bạn cần</label><select class="minp" onchange="S.lf.prod=this.value">${p.prods.map(k => optS(k, f.prod, PRODN[k])).join('')}</select></div>
+    <div class="mfield"><label>Cơ sở</label><select class="minp" onchange="S.lf.site=this.value">${p.sites.map(s => optS(s, f.site)).join('')}</select></div>
+    <div class="row"><div class="mfield" style="flex:1"><label>Số chỗ</label><input id="lfSeats" class="minp" inputmode="numeric" value="${f.seats || ''}" oninput="S.lf.seats=toInt(this.value);S.lfErr=''"></div><div class="mfield" style="flex:1"><label>Bắt đầu</label><select class="minp" onchange="S.lf.when=this.value">${['Tháng này', 'Tháng sau', '2–3 tháng nữa'].map(x => optS(x, f.when)).join('')}</select></div></div>
+    <div class="mmut msm">Sales Tiktak gọi số ${esc(S.appPhone)} để tư vấn.</div>${S.lfErr ? `<div class="merr">${S.lfErr}</div>` : ''}`,
+    `<button class="mbtn" onclick="leadSend()">Gửi đăng ký</button><button class="mbtn ghost" onclick="S.sheet=null;render()">Để sau</button>`);
+}
+scr({ code: 'A16', sys: 'app', grp: 'App khách hàng', name: 'Ưu đãi thuê chỗ Tiktak', f: [],
+  render: () => { const p = progById(S.prog) || appProgs()[0], soon = p.st === 'sched', sent = (S.leads || []).some(l => l.src === 'App · ' + p.sh);
+    return appWrap('App khách hàng · ưu đãi thuê chỗ', `<div class="mscroll edge"><div class="ofhero art tt"><button class="mib" onclick="go('A15')">${IC.back}</button><span class="k">Ưu đãi thuê chỗ · Tiktak</span><span class="n">${esc(p.sh)}</span></div>
+    <div class="mpad mstack" style="margin-top:18px"><div class="mh2">${esc(p.n.split(':').pop().trim().replace(/^./, c => c.toUpperCase()))}</div><div class="mmut">${esc(p.desc)}</div>
+      ${soon ? `<div class="mband warn msm">Áp dụng từ ${p.from}. Đăng ký tư vấn trước để giữ chỗ.</div>` : ''}
+      <div class="mlist">${p.tiers.map(t => `<div class="mrow"><div class="tx"><div class="t2">${esc(t.c)}</div><div class="t1">${esc(rewardText(t))}</div></div></div>`).join('')}</div>
+      <div class="mh3">Điều kiện</div><div class="mgrp msm" style="line-height:1.6">${condList(p).filter(x => !x.startsWith('Không cộng dồn')).map(x => '• ' + esc(x)).join('<br>')}<br>• Không áp cùng ưu đãi thuê chỗ khác</div>
+      <div class="mgrp msm"><b>Áp dụng tại:</b> ${esc(siteT(p))}<br><b>Thời gian:</b> ${periodT(p)}</div>
+      ${sent ? '<div class="mband ok msm">Bạn đã gửi đăng ký. Sales Tiktak sẽ gọi lại.</div>' : `<button class="mbtn" onclick="S.lf=null;S.lfErr='';S.sheet='lead';render()">Đăng ký tư vấn</button>`}
+    </div></div>${leadSheet(p)}`); } });
+
+scr({ code: 'A17', sys: 'app', grp: 'App khách hàng', name: 'Giới thiệu bạn thuê chỗ', f: [],
+  render: () => { const R = refLive(), mine = allRefs().filter(r => r.by === (S.prof.n || TR.n) && !S.fresh), code = myCode();
+    return appWrap('App khách hàng · giới thiệu bạn', `<div class="mscroll">${mhd('Giới thiệu bạn', 'A13')}<div class="mpad mstack">
+      <div class="mcard" style="text-align:center"><div class="mmut msm">Mã giới thiệu của bạn</div><div style="font-size:30px;font-weight:700;letter-spacing:.08em;margin:6px 0 12px;color:var(--m-brand)">${code}</div>
+        <div class="row" style="gap:10px"><button class="mbtn" style="flex:1" onclick="toast('Đã mở Zalo để gửi mã ${code}','i')">Gửi qua Zalo</button><button class="mbtn sec" style="flex:1" onclick="toast('Đã sao chép mã ${code}','i')">Sao chép</button></div>
+        <div class="mmut msm" style="margin-top:10px">Bạn của bạn đọc mã này cho Sales Tiktak khi ký hợp đồng.</div></div>
+      <div class="mh3">Bạn nhận được</div>${R.length ? R.map(p => `<div class="mlist">${p.tiers.map(t => `<div class="mrow"><div class="tx"><div class="t2">${esc(p.by === 'rev' ? 'Bạn của bạn trả ' + t.c.toLowerCase() + ' trong 3 tháng đầu' : t.c)}</div><div class="t1">${esc(rewardText(t))}</div></div></div>`).join('')}</div><div class="mmut msm">${esc(siteT(p))} · ${periodT(p)}</div>`).join('') : '<div class="mgrp mmut msm">Hiện chưa có chương trình giới thiệu.</div>'}
+      <div class="mh3">Bạn đã giới thiệu</div>${mine.length ? `<div class="mlist">${mine.map(r => `<${r.st === 'paid' ? 'button' : 'div'} class="mrow" ${r.st === 'paid' ? `onclick="S.ofk='ref';go('A10')"` : ''}><div class="tx"><div class="t1">${esc(r.f)}</div><div class="t2">${r.site} · ký ${r.date}</div></div><span class="mpill ${r.st === 'paid' ? 'ok' : r.st === 'due' ? 'act' : 'warn'}">${r.st === 'paid' ? 'Đã nhận voucher' : r.st === 'due' ? 'Chờ cấp voucher' : 'Chờ đủ 3 tháng'}</span>${r.st === 'paid' ? IC.chev + '</button>' : '</div>'}`).join('')}</div>` : '<div class="mgrp mmut msm">Chưa có ai. Gửi mã cho bạn bè đang tìm chỗ làm việc.</div>'}
+    </div></div>`); } });
 
 /* ================= Vừa khung, khởi động ================= */
 function fit() {
