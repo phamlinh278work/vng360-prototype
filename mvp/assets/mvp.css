@@ -477,3 +477,19 @@ body.mobile .devs:not(.appdev){flex-direction:column;align-items:center}
 body.mobile .fab{display:flex;position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:60;width:30px;height:52px;border:0;border-radius:12px 0 0 12px;background:rgba(28,21,48,.5);color:#fff;align-items:center;justify-content:center;font-size:16px}
 body.mobile.tb-open .fab{background:#5B1F8A}
 .devcol{gap:18px}
+
+/* ===== Chỉ giao diện: trang đầu chọn sản phẩm ===== */
+a.pv-brand{color:#fff}
+.doc.launch{max-width:1040px;padding-top:64px}
+.doc.launch h1{font-size:34px;display:flex;align-items:center;gap:12px}
+.doc.launch h1 .pv-mvp{font-size:13px}
+.doc.launch .lead{font-size:16px;margin-bottom:32px}
+.launch .sysmap{gap:20px}
+.launch a.sysc{padding:24px 24px 22px;border-radius:12px;display:flex;flex-direction:column;gap:6px;transition:border-color .15s,box-shadow .15s}
+.launch a.sysc:hover{box-shadow:0 8px 24px rgba(20,10,40,.08)}
+.launch .ln-ic{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;color:#fff;margin-bottom:10px}
+.launch .ln-ic svg{width:22px;height:22px}
+.launch a.sysc small{font-size:12px;color:var(--ink-subtle);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.launch a.sysc b{font-size:20px;margin:0}
+.launch a.sysc span:not(.ln-ic):not(.go){font-size:14px;line-height:1.55;flex:1}
+.launch .go{margin-top:14px}

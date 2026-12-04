@@ -157,24 +157,23 @@ function jpick(k) { S.jr = +k; jstep(0); }
 
 /* ================= Thanh trên cùng ================= */
 function barWeb(s) {
-  const tabs = ['index', 'crm', 'remkt', 'mem'].map(k => `<a class="${k === P ? 'on' : ''}" href="${FILES[k]}">${k === 'mem' ? 'Membership · app' : PNAME[k]}</a>`).join('');
-  const cur = P === 'index' ? '' : `<b>${s.code}</b><span class="pv-name">${s.name}</span>${(s.f || []).map(f => fchip(f)).join('')}`;
+  const tabs = ['crm', 'remkt', 'mem'].map(k => `<a class="${k === P ? 'on' : ''}" href="${FILES[k]}">${k === 'mem' ? 'Membership · app' : PNAME[k]}</a>`).join('');
+  const cur = P === 'index' ? '' : `<b>${s.code}</b><span class="pv-name">${s.name}</span>`;
   return `${P === 'index' ? '' : '<button class="pv-btn" onclick="toggleDrawer()">☰ Danh sách màn</button>'}
-    <div class="pv-brand">VNG 360 <span class="pv-mvp">MVP</span></div>
+    <a class="pv-brand" href="${FILES.index}">VNG 360 <span class="pv-mvp">MVP</span></a>
     <div class="pv-seg">${tabs}</div>
     <div class="pv-cur">${cur}</div>
-    ${P === 'index' ? '' : `<button class="pv-btn" onclick="step(-1)" title="Màn trước">‹</button><button class="pv-btn" onclick="step(1)" title="Màn sau">›</button><button class="pv-btn${S.notes ? ' on' : ''}" onclick="toggleNotes()">Ghi chú</button>`}`;
+    ${P === 'index' ? '' : `<button class="pv-btn" onclick="step(-1)" title="Màn trước">‹</button><button class="pv-btn" onclick="step(1)" title="Màn sau">›</button>`}`;
 }
 function barMem(s) {
   const mode = s.code === 'Q2' ? 'duo' : s.sys === 'pos' ? 'nv' : 'kh';
   const j = JOURNEYS[S.jr || 0];
   const si = j.steps.findIndex(x => x[0] === s.code);
   return `<button class="pv-btn" onclick="toggleDrawer()">☰ Danh sách màn</button>
-    <span class="lb-title">Membership <span class="pv-mvp">MVP</span><small>App khách hàng và máy quầy · Ver 1 tối thiểu</small></span>
+    <span class="lb-title">Membership <span class="pv-mvp">MVP</span><small>App khách hàng và máy quầy</small></span>
     <span class="lb-seg"><button class="${mode === 'kh' ? 'on' : ''}" onclick="go('A5')">App KH</button><button class="${mode === 'nv' ? 'on' : ''}" onclick="S.posStep=1;go('Q1')" title="Trang nhân viên quầy trên máy tính bảng">Máy quầy</button><button class="${mode === 'duo' ? 'on' : ''}" onclick="S.posStep=2;go('Q2')">Hai máy</button></span>
     <span class="sp"></span>
-    <span class="lb-links"><a href="${FILES.index}">Bản đồ tính năng</a><a href="${FILES.crm}">CRM Hub</a><a href="${FILES.remkt}">Re-MKT</a></span>
-    <button class="pv-btn${S.notes ? ' on' : ''}" onclick="toggleNotes()">Ghi chú</button>
+    <span class="lb-links"><a href="${FILES.index}">Trang đầu</a><a href="${FILES.crm}">CRM Hub</a><a href="${FILES.remkt}">Re-MKT</a></span>
     <nav class="jb"><select class="jb-sel" onchange="jpick(this.value)">${JOURNEYS.map((x, k) => `<option value="${k}" ${k === (S.jr || 0) ? 'selected' : ''}>Hành trình ${k + 1}: ${x.t}</option>`).join('')}</select>
       ${j.steps.map((x, i) => `${i ? '<span class="jb-arrow">→</span>' : ''}<button class="jb-step${i === si ? ' on' : ''}" onclick="jstep(${i})"><i>${i + 1}</i>${findScr(x[0]).name}</button>`).join('')}</nav>`;
 }
@@ -210,7 +209,7 @@ function toggleDrawer() { $('#pv-drawer').classList.toggle('open'); document.bod
 function toggleNotes() { S.notes = !S.notes; document.body.classList.toggle('notes-on', S.notes); render(); }
 const GROUPS = { index: ['Tổng quan'], crm: ['CRM Hub (web)', 'Thành viên app (web)'], remkt: ['Re-MKT (web)'], mem: ['App khách hàng', 'Máy quầy'] };
 function renderDrawer() {
-  const item = s => `<div class="pv-item${s.code === S.cur ? ' cur' : ''}" onclick="go('${s.code}');toggleDrawer()"><span class="pv-code">${s.code}</span><div class="pv-t">${s.name}<div class="pv-fs">${(s.f || []).map(f => fchip(f)).join('')}</div></div></div>`;
+  const item = s => `<div class="pv-item${s.code === S.cur ? ' cur' : ''}" onclick="go('${s.code}');toggleDrawer()"><span class="pv-code">${s.code}</span><div class="pv-t">${s.name}</div></div>`;
   let h = '';
   if (P === 'mem') h += JOURNEYS.map((j, k) => `<h3>Hành trình ${k + 1} · ${j.t}</h3>` + j.steps.map((x, i) => `<div class="pv-item${x[0] === S.cur && k === S.jr ? ' cur' : ''}" onclick="S.jr=${k};jstep(${i});toggleDrawer()"><span class="pv-code">${i + 1}</span><div class="pv-t">${x[0]} · ${findScr(x[0]).name}</div></div>`).join('')).join('');
   else h += GROUPS[P].map(g => `<h3>${g}</h3>` + local().filter(s => s.grp === g).map(item).join('')).join('');
@@ -259,50 +258,14 @@ const FMAP = [
     ['D', 'Khách thiếu điểm (quên đọc SĐT, máy lỗi): chụp hoá đơn gửi trên app. Hệ thống tự khớp số hoá đơn; không khớp thì vào hàng chờ duyệt tay.', ['A8', 'M4'], '']
   ] }
 ];
-scr({ code: 'MVP', sys: 'doc', grp: 'Tổng quan', name: 'Bản đồ tính năng MVP ↔ màn', f: [],
-  notes: { why: 'Trang đầu để đối chiếu danh sách tính năng với mockup, đúng ý anh: danh sách tính năng dùng để tính tiền, mockup để nhìn ra chỗ thiếu; hai bản phải khớp nhau.',
-    flow: ['Đọc bảng theo từng nhóm.', 'Bấm mã màn (C2, R9…) để mở màn đó.', 'Dùng nút ‹ › trên thanh trên cùng để đi lần lượt.'],
-    po: ['Bản này dựng riêng, không sửa ba prototype đầy đủ (CRM Hub, Re-MKT, Membership). Ba bản đó giữ làm tham chiếu cho V2.'] },
-  render: () => `<div class="doc">
-    <h1>VNG 360 · Bản MVP</h1>
-    <p class="lead">Dựng từ danh sách tính năng Ver 1 tối thiểu và các góp ý của anh trong buổi review 03/12/2026. Ba sản phẩm, mỗi sản phẩm một trang riêng như bản đầy đủ. Bấm mã màn trong bảng để mở thẳng màn đó.</p>
+scr({ code: 'MVP', sys: 'doc', grp: 'Tổng quan', name: 'VNG 360 · Bản MVP', f: [],
+  render: () => `<div class="doc launch">
+    <h1>VNG 360 <span class="pv-mvp">MVP</span></h1>
+    <p class="lead">Giao diện Ver 1 cho ba sản phẩm. Chọn một sản phẩm để xem.</p>
     <div class="sysmap">
-      <a class="sysc" href="crm-hub.html"><b>CRM Hub · web</b><span>Nạp khách, nạp hoá đơn, danh sách và hồ sơ khách, lọc, gộp trùng. Nhóm Thành viên app: dashboard nhỏ, hỗ trợ khách, duyệt bổ sung điểm, thương hiệu.</span><span class="path">mvp/crm-hub.html</span><br><span class="go">Mở CRM Hub →</span></a>
-      <a class="sysc" href="re-mkt.html"><b>Re-MKT · web</b><span>Campaign 4 bước, thư viện ưu đãi Điều kiện × Phần thưởng, ưu đãi chéo, báo cáo.</span><span class="path">mvp/re-mkt.html</span><br><span class="go">Mở Re-MKT →</span></a>
-      <a class="sysc" href="membership.html"><b>Membership · app</b><span>App khách hàng theo từng hành trình: đăng ký, điểm, ưu đãi, thương hiệu. Máy quầy và chế độ hai máy.</span><span class="path">mvp/membership.html</span><br><span class="go">Mở app Membership →</span></a>
-    </div>
-    <h2>Tính năng và màn</h2>
-    <table class="ftbl"><thead><tr><th>#</th><th style="width:220px">Tính năng</th><th>MVP làm gì</th><th style="width:170px">Màn</th><th style="width:220px">Ghi chú</th></tr></thead><tbody>
-    ${FMAP.map(g => `<tr class="grp"><td colspan="5">${g.g}</td></tr>` + g.rows.map(([f, d, sc, n]) =>
-      `<tr><td class="no">${isAdd(f) ? f : f.replace('F', '')}</td><td><b>${FEAT[f]}</b></td><td>${d}</td><td><div class="scr">${sc.map(c => `<span class="sl" onclick="go('${c}')">${c}</span>`).join('')}</div></td><td>${n}</td></tr>`).join('')).join('')}
-    </tbody></table>
-    <h2>Quyết định, việc chờ và phần để sau</h2>
-    <div class="cols3">
-      <div class="lst po"><h3>PO đề xuất, đã dựng vào bản này</h3><ul>
-        <li><b>Đăng nhập chỉ bằng SĐT + OTP qua Zalo.</b> Không có Google nên App Store không bắt buộc Apple ID. Không có mật khẩu nên không cần màn đặt lại mật khẩu.</li>
-        <li><b>Kênh gửi campaign: Zalo ZNS + thông báo trong app.</b> Chưa làm email. Khách cũ đều có SĐT, ít có email.</li>
-        <li><b>Tích điểm tự động từ file hoá đơn</b>, khớp theo SĐT. Điểm vào app 12:00 hôm sau. Tỷ lệ giữ như bản 12/11: Kite 2%; Tiktak 3% dịch vụ lẻ, 1% gói tháng. 1 điểm = 1đ.</li>
-        <li><b>Dùng điểm tại quầy:</b> khách bấm Đồng ý trên app, không cần mã PIN.</li>
-        <li><b>Duyệt campaign một cấp:</b> quản lý đơn vị.</li>
-        <li><b>Chưa có hạng thành viên.</b> Quà chào mừng giảm 10%, tối đa 50.000đ.</li>
-        <li><b>Ưu đãi chéo</b> chỉ gửi cho khách đã đồng ý nhận ưu đãi từ thương hiệu khác; tối đa 2 ưu đãi chéo mỗi khách mỗi tháng.</li>
-      </ul></div>
-      <div class="lst wt"><h3>Còn chờ thông tin</h3><ul>
-        <li><b>10 hình thức ưu đãi của Kite và Tiktak</b>: xếp vào khung Điều kiện + Phần thưởng ở R9. Cái nào không xếp được thì thêm loại điều kiện.</li>
-        <li><b>File hoá đơn iPOS và Tiktak có cột SĐT khách không.</b> Tích điểm tự động phụ thuộc vào cột này.</li>
-        <li><b>Bộ chỉ số báo cáo</b>: đang dùng bộ tạm, cần hỏi các đơn vị đang theo dõi số nào.</li>
-        <li><b>Khách không dùng Zalo</b>: MVP chưa có OTP qua SMS. Cần anh xác nhận chấp nhận mất tỷ lệ này cả ở bước đăng ký.</li>
-      </ul></div>
-      <div class="lst v2"><h3>Để sang V2</h3><ul>
-        <li>Nối API iPOS để tích điểm ngay sau khi thanh toán</li>
-        <li>OTP qua SMS, gửi campaign qua email, SMS</li>
-        <li>Đăng nhập Google, Apple ID</li>
-        <li>Hạng thành viên, đổi quà trên app, mã PIN</li>
-        <li>Duyệt cấp HO, quỹ điểm, sổ quỹ, đối soát</li>
-        <li>Nhóm đối chứng, cảnh báo khách sắp rời bỏ</li>
-        <li>Hoàn tác lô nạp, nhật ký thao tác chi tiết</li>
-        <li>Resort, khách doanh nghiệp Tiktak</li>
-      </ul></div>
+      <a class="sysc" href="crm-hub.html"><span class="ln-ic" style="background:#2563EB">${IC.user}</span><small>Web quản trị</small><b>CRM Hub</b><span>Dữ liệu khách của Kite và Tiktak: nạp khách, nạp hoá đơn, hồ sơ khách, gộp trùng, thành viên app.</span><span class="go">Mở CRM Hub →</span></a>
+      <a class="sysc" href="re-mkt.html"><span class="ln-ic" style="background:#E8521A">${IC.gift}</span><small>Web quản trị</small><b>Re-MKT</b><span>Campaign, ưu đãi theo điều kiện và phần thưởng, ưu đãi chéo, báo cáo.</span><span class="go">Mở Re-MKT →</span></a>
+      <a class="sysc" href="membership.html"><span class="ln-ic" style="background:#5B1F8A">${IC.qr}</span><small>App khách hàng</small><b>Membership</b><span>Đăng ký, tích và dùng điểm, ưu đãi, thương hiệu VNGroup. Kèm màn máy quầy.</span><span class="go">Mở app →</span></a>
     </div>
   </div>` });
 
@@ -568,8 +531,6 @@ scr({ code: 'R4', sys: 'web', grp: 'Re-MKT (web)', name: 'Tạo campaign · 3. K
       <div class="card"><h3>Kênh gửi</h3>
         <div class="pick on"><span class="ck"></span><div style="flex:1"><b style="font-weight:600">Thông báo trong app</b><div class="small muted">Khách đã cài app · không mất phí</div></div><b>390</b></div>
         <div class="pick on"><span class="ck"></span><div style="flex:1"><b style="font-weight:600">Zalo ZNS</b><div class="small muted">Khách chưa cài app · có phí mỗi tin · kèm link tải app</div></div><b>2.402</b></div>
-        <div class="pick" style="opacity:.5;cursor:not-allowed"><span class="ck"></span><div style="flex:1"><b style="font-weight:600">Email</b><div class="small muted">Để V2</div></div></div>
-        <div class="pick" style="opacity:.5;cursor:not-allowed"><span class="ck"></span><div style="flex:1"><b style="font-weight:600">SMS</b><div class="small muted">Để V2</div></div></div>
       </div>
       <div class="card"><h3>Lịch gửi</h3><div class="grid g3"><div class="fld mb0"><label>Ngày gửi</label><input class="inp" value="07/12/2026"></div><div class="fld mb0"><label>Giờ gửi</label><input class="inp" value="10:00"></div><div class="fld mb0"><label>Ưu đãi dùng đến</label><input class="inp" value="31/12/2026"></div></div><p class="small muted mt8 mb0">Chỉ gửi trong khung 8:00–21:00.</p></div>
     </div>
@@ -882,7 +843,7 @@ scr({ code: 'M5', sys: 'web', grp: 'Thành viên app (web)', name: 'Thương hi�
     <div class="tbl"><table><thead><tr><th>Thương hiệu</th><th>Hiện trên app</th><th>Tích, dùng điểm</th><th>Cửa hàng</th><th>Link</th><th>Sửa lần cuối</th></tr></thead><tbody>
       <tr class="click hl"><td><b style="font-weight:500">Kite Coffee</b></td><td><span class="tag g">Đang hiện</span></td><td>Có</td><td>3 cửa hàng</td><td>Chỉ đường</td><td>02/12/2026</td></tr>
       <tr class="click"><td><b style="font-weight:500">Tiktak Co-working</b></td><td><span class="tag g">Đang hiện</span></td><td>Có</td><td>2 cơ sở</td><td>Đặt chỗ, đặt phòng họp</td><td>28/11/2026</td></tr>
-      <tr class="click"><td><b style="font-weight:500">Resort</b></td><td><span class="tag g">Đang hiện</span></td><td>Chưa (V2)</td><td>—</td><td>Đặt phòng</td><td>28/11/2026</td></tr>
+      <tr class="click"><td><b style="font-weight:500">Resort</b></td><td><span class="tag g">Đang hiện</span></td><td>Chưa</td><td>—</td><td>Đặt phòng</td><td>28/11/2026</td></tr>
     </tbody></table></div>
     <div class="card mt16"><h3>Sửa: Kite Coffee</h3><div class="grid g2">
       <div><div class="fld"><label>Mô tả ngắn</label><textarea class="inp">Cà phê pha máy và đồ uống theo mùa. Tích 2% mọi hoá đơn, dùng điểm ở cả Kite và Tiktak.</textarea></div>
@@ -1071,7 +1032,7 @@ const DEFAULT = { index: 'MVP', crm: 'C1', remkt: 'R1', mem: 'A1' };
 function start() {
   document.body.classList.add('p-' + P);
   if (P === 'mem' && window.innerWidth < 600) document.body.classList.add('mobile');
-  S.notes = P !== 'index' && !document.body.classList.contains('mobile');
+  S.notes = false;
   document.body.classList.toggle('notes-on', S.notes);
   const h = decodeURIComponent(location.hash.slice(1));
   S.cur = local().some(s => s.code === h) ? h : DEFAULT[P];
