@@ -547,3 +547,5 @@ details.card>summary{list-style:none}
 details.card>summary::-webkit-details-marker{display:none}
 details.card>summary::before{content:'›';display:inline-block;margin-right:8px;transition:transform .15s}
 details.card[open]>summary::before{transform:rotate(90deg)}
+
+.art.nb{background:linear-gradient(135deg,#334155,#64748B)}
