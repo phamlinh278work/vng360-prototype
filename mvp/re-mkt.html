@@ -452,7 +452,6 @@ const FLOWS = [
   { k: 'f4', t: 'Duyệt campaign' },
   { k: 'f5', t: 'Campaign chạy và theo dõi' },
   { k: 'f7', t: 'Báo cáo' },
-  { k: 'f9', t: 'Cấu hình' },
 ];
 const UPDATED = 'Cập nhật 12/11/2026';
 
@@ -471,7 +470,6 @@ function initState() {
     ],
     ui: { b1tab: 'wait', c1chip: 'all', d1tab: 'app' },
     read: {}, // thông báo đã đọc (R-N1)
-    cross: { from: '01/12/2026', to: '28/02/2027', days: '90', status: 'Chờ BL Manager duyệt', hours: { T2: true, T3: true, T4: true, T5: true, T6: true, T7: false, CN: false }, h1: '13:00', h2: '17:00' }, // ưu đãi chéo Tiktak cho khách Kite (R-S5)
   };
   Object.defineProperty(st, 'camp', { get() { return this.camps[this.cid]; }, set(v) { this.camps[this.cid] = v; }, enumerable: false, configurable: true });
   return st;
@@ -564,9 +562,9 @@ function octCamp() {
     fixed: { A: 1240, sent: 1064, recv: 660, usedN: 318, est: 18, actual: 11.4, roi: '4,2', roiInc: '1,6', median: '2 ngày', in5: '71%', closedOn: '05/11/2026', expired: '28/10/2026',
       days: [['14/10', 96, 3410000], ['15/10', 71, 2580000], ['16/10 – 20/10', 108, 3900000], ['21/10 – 28/10', 43, 1510000]] } });
 }
-/* Campaign ưu đãi chéo đã chốt số: Tiktak tặng khách Kite (chỉ gửi trong app, khách đã đồng ý nhận ưu đãi từ thương hiệu khác) */
+/* Campaign đã chốt số của Tiktak, tập khách là khách Kite đã đồng ý nhận ưu đãi từ thương hiệu khác */
 function kxCamp() {
-  return fixedCamp({ id: 'kx', name: 'Khách Kite thử Tiktak — tặng 1 Day Pass', bl: 'Tiktak', occasion: 'tháng 10/2026', runDate: '12/10/2026', fund: 'tiktak', status: 'Đã chốt số', budget: 'Thực chi', inC1: false, cross: true,
+  return fixedCamp({ id: 'kx', name: 'Khách Kite thử Tiktak — tặng 1 Day Pass', bl: 'Tiktak', occasion: 'tháng 10/2026', runDate: '12/10/2026', fund: 'tiktak', status: 'Đã chốt số', budget: 'Thực chi', inC1: false,
     m: { title: 'Quà từ Tiktak cho khách Kite', body: '', btn: 'wallet', date: '12/10/2026', time: '09:00', zalo: false },
     wv: Object.assign(newCamp().wv, { cond: 'occ', occ: 'first', form: 'gift', name: 'Tặng 1 Day Pass lần đầu đến Tiktak', gift: '1 Day Pass', giftValue: '180.000đ', total: '120', expiry: '31/10/2026', minOrder: '' }),
     fixed: { A: 2875, sent: 2760, est: 21.6, actual: 15.48, closedOn: '07/11/2026', filter: 'đã dùng Kite · chưa dùng Tiktak · đã đồng ý nhận ưu đãi từ thương hiệu khác' },
@@ -599,21 +597,22 @@ let S = initState();
 function audience(c) {
   if (c.fixed && c.fixed.A != null) {
     const A = c.fixed.A; const B = c.fixed.B != null ? c.fixed.B : A;
-    return { A, B, ctrl: 0, send: B, cross: false, ex: c.fixed.ex || [0, 0, 0] };
+    return { A, B, ctrl: 0, send: B, ex: c.fixed.ex || [0, 0, 0] };
   }
-  if (c.fixed) return { A: 0, B: 0, ctrl: 0, send: 0, cross: false, ex: [0, 0, 0] };
+  if (c.fixed) return { A: 0, B: 0, ctrl: 0, send: 0, ex: [0, 0, 0] };
   const w = wAud(c);
-  return { A: w.A, B: w.B, ctrl: 0, send: w.B, cross: w.cross, ex: w.ex, mix: w.mix };
+  return { A: w.A, B: w.B, ctrl: 0, send: w.B, ex: w.ex, mix: w.mix };
 }
 function filterText(c) {
   if (c.fixed && c.fixed.filter) return c.fixed.filter;
-  const w = c.w; const p = ['đã dùng ' + w.used];
+  const w = c.w; const p = [w.used === 'both' ? 'khách của Kite và Tiktak' : 'khách của ' + w.used];
   if (w.notUsed !== 'none') p.push('chưa dùng ' + w.notUsed);
   p.push('lần ghé gần nhất ' + W_LAST[w.last][0]); p.push(W_VISITS[w.visits][0].toLowerCase() + ' ghé trong 90 ngày');
   if (w.spend !== 'none') p.push('chi tiêu 90 ngày ' + W_SPEND[w.spend][0].toLowerCase());
   if (w.app !== 'all') p.push(W_APP[w.app][0].toLowerCase());
   if (w.store !== 'all') p.push('cửa hàng đăng ký ' + W_STORE[w.store][0]);
   if (w.birth !== 'none') p.push('sinh ' + W_BIRTH[w.birth][0].toLowerCase());
+  if (w.used === 'both' || w.used !== c.bl) p.push('khách của đơn vị khác đã đồng ý nhận ưu đãi từ thương hiệu khác');
   return p.join(' · ');
 }
 /* Chi phí dự kiến = mức tối đa (tổng lượt × giá trị tối đa của phần thưởng, R-D4) */
@@ -635,12 +634,12 @@ function placeText(c) { return c.wv.placeLabel || (W_PLACE[Number(c.wv.place)] |
 function promoText(c) { const v = c.wv; return v.promo === 'na' ? 'Không thuộc diện' : 'Đã thông báo · số ' + v.promoNo + ' ngày ' + v.promoDate; }
 /* Kênh gửi V1: thông báo trong app (khách đã cài app) và tin Zalo (khách chưa cài app) */
 function zaloCount(c) {
-  if (c.cross || !(c.m && c.m.zalo)) return 0;
-  if (c.live) return wAud(c).cross ? 0 : wAud(c).zalo;
+  if (!(c.m && c.m.zalo)) return 0;
+  if (c.live) return wAud(c).zalo;
   if (c.fixed && c.fixed.zalo != null) return c.fixed.zalo;
   return Math.round(audience(c).B * 5132 / 8236);
 }
-function chText(c) { const m = c.m || {}; return [m.app !== false ? 'Thông báo trong app' : '', m.zalo && !c.cross && !(c.live && wAud(c).cross) ? 'Tin Zalo' : ''].filter(Boolean).join(', ') || '—'; }
+function chText(c) { const m = c.m || {}; return [m.app !== false ? 'Thông báo trong app' : '', m.zalo ? 'Tin Zalo' : ''].filter(Boolean).join(', ') || '—'; }
 const STATUS_TAG = {
   /* màu theo biến thể ReMKT/Tag/CampaignStatus trên Figma */
   'Chưa tạo': 't-neu', 'Nháp': 't-neu', 'Chờ BL Manager duyệt': 't-warn', 'Trả về Nháp': 't-err',
@@ -917,21 +916,31 @@ const W_STORE = { all: ['Tất cả'], tt3: ['Tiktak 3 Tràng Tiền'], tt4: ['T
 const W_BIRTH = { none: ['Không chọn', 1], '11': ['Tháng 11', 0.085], '12': ['Tháng 12', 0.083] };
 const W_EXCL = [['Chưa đồng ý nhận ưu đãi', 3512 / 12480], ['Đã tắt thông báo', 420 / 12480], ['Đã chạm trần ưu đãi trong kỳ', 312 / 12480]];
 const W_KNOWN = { 'Tiktak|none|61-120|3|2m|all|tt4|11': [36, 30, 4, 2] };
-function storeShare(w) { if (w.store === 'all') return 1; const own = w.store.charAt(0) === (w.used === 'Kite' ? 'k' : 't'); return own ? 0.26 : 0.04; }
+/* Khách của đơn vị: Kite, Tiktak hoặc cả hai. Khách của đơn vị khác với đơn vị tạo campaign chỉ gồm người đã bật
+   đồng ý nhận ưu đãi từ thương hiệu khác (minh hoạ 30%). */
+const W_FOR = [['Kite', 'Kite'], ['Tiktak', 'Tiktak'], ['both', 'Cả hai đơn vị']];
+const W_BASE = { Tiktak: 12480, Kite: 31200 };
+const W_CONSENT = 0.3;
+function storeShare(w, u) { if (w.store === 'all') return 1; const own = w.store.charAt(0) === (u === 'Kite' ? 'k' : 't'); return own ? 0.26 : 0.04; }
 function wAud(c) {
   const w = c.w; const sig = [w.used, w.notUsed, w.last, w.visits, w.spend, w.app, w.store, w.birth].join('|');
-  const cross = w.notUsed !== 'none' && w.notUsed !== w.used;
-  const share = w.notUsed === 'none' ? 1 : (w.notUsed === w.used ? 0 : 0.6);
-  const base = w.used === 'Kite' ? 31200 : 12480;
-  let A = Math.round(base * W_LAST[w.last][1] * W_VISITS[w.visits][1] * W_SPEND[w.spend][1] * (cross && w.app === 'all' ? W_APP.yes[1] : (cross && w.app === 'no' ? 0 : W_APP[w.app][1])) * storeShare(w) * W_BIRTH[w.birth][1] * share);
+  const own = c.bl || 'Tiktak'; const units = w.used === 'both' ? ['Tiktak', 'Kite'] : [w.used];
+  let A = 0; let out = 0; const per = [];
+  units.forEach((u) => {
+    const share = w.notUsed === 'none' ? 1 : (w.notUsed === u ? 0 : 0.6);
+    const n = Math.round(W_BASE[u] * W_LAST[w.last][1] * W_VISITS[w.visits][1] * W_SPEND[w.spend][1] * W_APP[w.app][1] * storeShare(w, u) * W_BIRTH[w.birth][1] * share);
+    const kept = u === own ? n : Math.round(n * W_CONSENT);
+    out += n - kept; A += kept; per.push([u, kept]);
+  });
   let ex = W_EXCL.map((e) => Math.round(A * e[1]));
   if (W_KNOWN[sig]) { A = W_KNOWN[sig][0]; ex = W_KNOWN[sig].slice(1); }
   const B = Math.max(0, A - ex[0] - ex[1] - ex[2]);
   const mix = [];
+  if (per.length > 1) { const u1 = A ? Math.round(B * per[0][1] / A) : 0; mix.push(['Khách của ' + per[0][0], u1], ['Khách của ' + per[1][0], B - u1]); }
   if (w.last === '61-120') { const a1 = Math.round(B * 4720 / 8236); mix.push(['Lần ghé gần nhất 61–90 ngày', a1], ['Lần ghé gần nhất 91–120 ngày', B - a1]); } else mix.push(['Lần ghé gần nhất ' + W_LAST[w.last][0], B]);
-  const inApp = cross || w.app === 'yes' ? B : (w.app === 'no' ? 0 : Math.round(B * 3104 / 8236));
-  mix.push(['Thông báo trong app (đã cài app)', inApp]); if (!cross) mix.push(['Tin Zalo (chưa cài app)', B - inApp]);
-  return { A, ex, B, ctrl: 0, recv: B, mix, cross, app: inApp, zalo: B - inApp };
+  const inApp = w.app === 'yes' ? B : (w.app === 'no' ? 0 : Math.round(B * 3104 / 8236));
+  mix.push(['Thông báo trong app (đã cài app)', inApp], ['Tin Zalo (chưa cài app)', B - inApp]);
+  return { A, ex, B, ctrl: 0, recv: B, mix, other: units.filter((u) => u !== own).join(', '), out, app: inApp, zalo: B - inApp };
 }
 function d3View(s) {
   const c = s.camp; const w = c.w; const a = wAud(c); const blank = a.B === 0;
@@ -939,12 +948,12 @@ function d3View(s) {
   const f2 = (l1, m1, o1, v1, l2, m2, o2, v2) => '<div class="grid2" style="gap:0 16px">' + '<div class="fld"><label>' + l1 + '</label>' + sel(m1, o1, v1) + '</div><div class="fld"><label>' + l2 + '</label>' + sel(m2, o2, v2) + '</div></div>';
   const lastOpts = Object.keys(W_LAST).map((k) => [k, W_LAST[k][0].replace('dưới', 'Dưới').replace('trên', 'Trên')]);
   const form = '<div class="card card-pad"><h3 style="margin-bottom:16px">Điều kiện lọc</h3>' +
-    f2('Đơn vị đã dùng', 'camp.w.used', W_UNITS, w.used, 'Đơn vị chưa dùng', 'camp.w.notUsed', [['none', 'Không chọn']].concat(W_UNITS), w.notUsed) +
+    f2('Khách của đơn vị', 'camp.w.used', W_FOR, w.used, 'Đơn vị chưa dùng', 'camp.w.notUsed', [['none', 'Không chọn']].concat(W_UNITS), w.notUsed) +
     f2('Lần ghé gần nhất', 'camp.w.last', lastOpts, w.last, 'Số lần ghé trong 90 ngày', 'camp.w.visits', pairs(W_VISITS), w.visits) +
     f2('Chi tiêu trong 90 ngày', 'camp.w.spend', pairs(W_SPEND), w.spend, 'App thành viên', 'camp.w.app', pairs(W_APP), w.app) +
     f2('Cửa hàng đăng ký', 'camp.w.store', pairs(W_STORE), w.store, 'Tháng sinh', 'camp.w.birth', pairs(W_BIRTH), w.birth) +
     '<p class="xs muted" style="margin:0">Khách phải thoả tất cả điều kiện đã chọn. Chỉ hiện số lượng và cơ cấu, không hiện tên, số điện thoại và không xuất được danh sách khách.</p>' +
-    (a.cross ? alertBox('info', 'Ưu đãi chéo cho khách chưa dùng ' + esc(w.notUsed), 'Chỉ đếm khách đã cài app và đã đồng ý nhận ưu đãi từ thương hiệu khác. Ưu đãi chéo chỉ gửi trong app; mỗi khách nhận tối đa 2 ưu đãi chéo mỗi tháng.') : '') + '</div>';
+    (a.out ? alertBox('info', 'Khách ' + esc(a.other) + ' chưa đồng ý nhận ưu đãi từ thương hiệu khác: đã loại ' + fmtInt(a.out) + ' khách.') : '') + '</div>';
   const res = (blank ? '<div class="banner bn-err" style="margin-bottom:12px"><div style="color:var(--error-ink)">Không có khách hàng nào gửi được với bộ lọc này. Vui lòng chỉnh lại.</div></div>' : '') +
     '<div class="card card-pad"><h3>Tập khách</h3><div class="kpis" style="grid-template-columns:1fr 1fr;margin:0 0 12px">' + kbox('Khớp điều kiện', fmtInt(a.A)) + kbox('Gửi được', '<span' + (blank ? ' style="color:var(--error)"' : '') + '>' + fmtInt(a.B) + '</span>') + '</div>' +
     W_EXCL.map((e, i) => rrow('<span class="sm">' + e[0] + '</span>', '<span class="sm">' + fmtInt(a.ex[i]) + '</span>')).join('') + '</div>' +
@@ -1049,11 +1058,11 @@ const ZALO_FEE = 250;
 const zaloFee = (n) => Math.round(n * ZALO_FEE / 1000) * 1000;
 function d1View(s) {
   const c = s.camp; const m = c.m; const ok = timeOk(m.time); const dok = !!pDate(m.date); const a = wAud(c);
-  const zOn = !!m.zalo && !a.cross; const tab = zOn ? s.ui.d1tab : 'app';
+  const zOn = !!m.zalo; const tab = zOn ? s.ui.d1tab : 'app';
   const ch = (k, t, sub, fee, on, dis) => '<label class="part" style="display:flex;gap:12px;align-items:center;cursor:' + (dis ? 'default' : 'pointer') + ';margin-bottom:10px"><input type="checkbox"' + (on ? ' checked' : '') + (dis ? ' disabled' : ' data-act="d1Tog" data-arg="' + k + '"') + ' style="width:18px;height:18px;accent-color:var(--primary)"><span style="flex:1"><b style="font-weight:500">' + t + '</b><div class="xs muted">' + sub + '</div></span><span class="sm">' + fee + '</span></label>';
   const chans = '<div class="fld"><span class="lb">Kênh gửi *</span>' +
     ch('app', 'Thông báo trong app', fmtInt(a.app) + ' khách đã cài app', 'Miễn phí', true, true) +
-    ch('zalo', 'Tin Zalo', a.cross ? 'Ưu đãi chéo chỉ gửi trong app' : fmtInt(a.zalo) + ' khách chưa cài app · kèm link tải app', a.cross ? '—' : 'Khoảng ' + vnd(zaloFee(a.zalo)), zOn, a.cross) + '</div>';
+    ch('zalo', 'Tin Zalo', fmtInt(a.zalo) + ' khách chưa cài app · kèm link tải app', 'Khoảng ' + vnd(zaloFee(a.zalo)), zOn, false) + '</div>';
   const form = '<div class="card card-pad">' + chans +
     '<div class="fld"><label>Tiêu đề ưu đãi *</label><input class="inp" data-model="camp.m.title" data-rerender="1" value="' + esc(m.title) + '"></div>' +
     '<div class="fld"><label>Nội dung tin *</label><textarea class="ta" data-model="camp.m.body" data-rerender="1">' + esc(m.body) + '</textarea><div class="help">Theo mẫu câu chữ; ngày lấy từ hạn dùng voucher.</div></div>' +
@@ -1087,7 +1096,7 @@ function d5View(s) {
   const form = '<div class="card card-pad"><div class="fld" style="margin:0"><label>Lý do kinh doanh *</label><textarea class="ta' + (reasonOk ? '' : ' err') + '" data-model="camp.wf.reason" data-rerender="1">' + esc(wf.reason) + '</textarea>' + (reasonOk ? '' : '<div class="errt">Nhập lý do kinh doanh trước khi gửi duyệt.</div>') + '</div></div>';
   const how = cost == null ? 'Chưa đủ thông số voucher để tính chi phí.'
     : fmtInt(num(c.wv.total)) + ' lượt × ' + (c.wv.form === 'pct' ? 'tối đa ' + vnd(num(c.wv.cap)) : vnd(cost / (num(c.wv.total) || 1))) + '.';
-  const zalo = c.m.zalo && !a.cross ? a.zalo : 0;
+  const zalo = c.m.zalo ? a.zalo : 0;
   const side = '<div class="wiz-side"><h3>Tóm tắt trước khi gửi duyệt</h3><div class="b" style="font-weight:500">Chi phí dự kiến</div><div class="wiz-big" style="margin-top:4px">' + (cost == null ? '—' : vnd(cost)) + '</div><p class="xs muted" style="margin:4px 0 0">' + esc(how) + '</p>' +
     '<div class="mt12">' + rrow('Ngày chạy', esc(c.runDate)) + rrow('Tập gửi', fmtInt(a.B) + ' khách gửi được / ' + fmtInt(a.A) + ' khớp') + rrow('Voucher', esc(wOffer(c)) + ' · ' + fmtInt(num(c.wv.total)) + ' lượt') + rrow('Tin nhắn', esc(chText(c)) + ' · ' + esc(c.m.time) + ', ' + esc(c.m.date)) +
     (zalo ? rrow('Phí tin Zalo', 'Khoảng ' + vnd(zaloFee(zalo)) + ' · ' + fmtInt(zalo) + ' tin') : '') + '</div>' +
@@ -1250,7 +1259,7 @@ def('R-C1', {
     const chips = '<div class="chips">' + CHIP_LABEL.map((x) => '<button class="chipf' + (s.ui.c1chip === x[0] ? ' act' : '') + '" data-act="setUi" data-arg="c1chip:' + x[0] + '">' + x[1] + ' (' + cnt(x[0]) + ')</button>').join('') + '</div>';
     const shown = rows.filter((r) => !g || g.includes(r.status));
     const tb = shown.length ? '<table class="tbl"><thead><tr><th>Campaign</th><th>Ngày chạy</th><th>Trạng thái</th><th>Kênh</th><th class="num">Số KH khớp</th><th>Cập nhật</th><th>Thao tác</th></tr></thead><tbody>' + shown.map((r) => '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.when) + '</td><td>' + tag(r.status) + (r.fail ? ' ' + tag('Gửi lỗi', 't-err') : '') + '</td><td>' + esc(r.ch) + '</td><td class="num">' + r.khop + '</td><td>' + r.upd + '</td><td><button class="lnk" data-act="openCamp" data-arg="' + r.id + '">Xem</button></td></tr>').join('') + '</tbody></table>' : '<div class="card card-pad muted">Không có campaign nào ở trạng thái này.</div>';
-    const acts = '<button class="btn btn-s" data-go="R-S5">Ưu đãi chéo</button><button class="btn btn-p" data-act="newCampFromList">Tạo campaign</button>';
+    const acts = '<button class="btn btn-p" data-act="newCampFromList">Tạo campaign</button>';
     return crumb([['Campaign', 'R-C1'], ['Campaign của Tiktak']]) + pageHead('Campaign', 'Campaign của Tiktak theo trạng thái. Gửi duyệt trước ngày chạy ít nhất 7 ngày làm việc.', acts) + chips + tb;
   },
 });
@@ -1263,7 +1272,6 @@ function fixedDetail(s) {
   const sentOut = fx.sendOn && pDate(s.today) >= pDate(fx.sendOn);
   const line = WAITING_ROLE[c.status] ? 'Đang chờ ' + WAITING_ROLE[c.status] + ' duyệt.' : ({ 'Đã duyệt': 'Đã duyệt; hệ thống tự gửi ngày ' + (fx.sendOn || c.runDate) + '.', 'Đang chạy': 'Đang chạy; hệ thống đã gửi ngày ' + (fx.sendOn || c.runDate) + '.', 'Tạm dừng': 'Đã tạm dừng' + (c.pausedBy ? ' (' + c.pausedBy + ')' : '') + '; voucher đã phát vẫn dùng được đến hết hạn.', 'Đã kết thúc': 'Voucher đã hết hạn; chốt số sau 7 ngày.', 'Đã chốt số': 'Đã chốt số, ghi chi phí thực.' }[c.status] || '');
   const kv = '<dl class="kv"><dt>Đơn vị</dt><dd>' + c.bl + '</dd><dt>Ngày chạy</dt><dd>' + esc(c.runDate) + '</dd><dt>Kênh</dt><dd>' + esc(chText(c)) + '</dd>' +
-    (c.cross ? '<dt>Ưu đãi chéo</dt><dd>Chỉ gửi trong app, cho khách đã đồng ý nhận ưu đãi từ thương hiệu khác</dd>' : '') +
     (fx.cost ? '<dt>Chi phí dự kiến</dt><dd>' + vnd(fx.cost) + '</dd>' : '') +
     (fx.A ? '<dt>Số KH</dt><dd>' + fmtInt(st.A) + ' khớp' + (fx.sendOn && !sentOut ? '' : ' · ' + fmtInt(st.sentFig) + ' đã gửi') + (c.excl ? ' · ' + fmtInt(c.excl) + ' bị loại vì trần' : '') + '</dd>' : '') + '</dl>';
   let money2 = '';
@@ -1469,7 +1477,7 @@ def('R-E1', {
       ['Chi phí ưu đãi', t.nc ? tr(t.cost, 1) : '—', t.nc ? t.nc + ' campaign đã chốt số' + (pv && pv.nc ? '<br>' + pvTxt(tr(pv.cost, 1)) : '') : noClose],
       ['Doanh thu / chi phí', t.nc ? xRoi(ratio) : '—', t.nc ? '1 đồng chi phí ưu đãi mang về ' + xRoi(ratio).replace('x', '') + ' đồng doanh thu' + e1Trend(ratio, pvRatio, pvTxt(isFinite(pvRatio) ? xRoi(pvRatio) : ''), true) : noClose, 'var(--primary)', 'hl'],
       ['Tin Zalo đã gửi', t.sent ? fmtInt(t.zalo) : '—', t.sent ? (t.zalo ? 'Phí khoảng ' + money(zaloFee(t.zalo)) : 'Không có tin Zalo trong kỳ') : noSend],
-      ['Khách mới từ ưu đãi chéo', t.sent ? fmtInt(t.newc) : '—', t.newc ? 'Khách Kite lần đầu dùng Tiktak' : 'Không có campaign ưu đãi chéo chốt số trong kỳ', 'var(--success)'],
+      ['Khách mới đến từ đơn vị khác', t.sent ? fmtInt(t.newc) : '—', t.newc ? 'Khách Kite lần đầu dùng Tiktak nhờ ưu đãi' : 'Không có khách mới đến từ đơn vị khác trong kỳ', 'var(--success)'],
     ];
     const kpis = '<div class="kpis" style="grid-template-columns:repeat(' + tiles.length + ',1fr)">' + tiles.map((x) => '<div class="kpi' + (x[4] ? ' ' + x[4] : '') + '"><div class="kl"><i' + (x[3] ? ' style="background:' + x[3] + '"' : '') + '></i>' + x[0] + '</div><div class="kv2">' + x[1] + '</div><div class="kd">' + x[2] + '</div></div>').join('') + '</div>';
     const sorted = rows.slice().sort((a, b) => (a.closed && b.closed ? b.rev / b.cost - a.rev / a.cost : a.closed ? -1 : b.closed ? 1 : pDate(a.date) - pDate(b.date)));
@@ -1520,7 +1528,6 @@ function notifs(s) {
   if (c.soldout) add('c-100', ['admin', 'manager'], s.today + ' · 17:00', c.name + ' đã dùng hết lượt', 'Tại quầy, lượt tiếp theo nhận “Ưu đãi này đã hết suất.”', 'R-C3');
   add('btw11', ['admin', 'manager'], '02/11/2026 · 08:00', 'Campaign Tiktak Back-to-Work T11 đã về Nháp', 'Đến ngày chạy 02/11/2026 mà chưa được duyệt. Đổi ngày chạy rồi gửi duyệt lại.', 'R-C1');
   ['dec'].forEach((id) => { const x = s.camps[id]; if (x.status === 'Chờ BL Manager duyệt') add('w-' + id, ['manager'], x.sentAt.slice(0, 10) + ' · 09:30', 'BL Admin gửi duyệt ' + x.name, 'Duyệt Tập KH và Nội dung trong 2 ngày làm việc.', 'R-B1'); });
-  if (s.cross.status === 'Chờ BL Manager duyệt') add('w-cross', ['manager'], '19/11/2026 · 10:00', 'BL Admin gửi duyệt ưu đãi Tiktak dành cho khách Kite', 'Ưu đãi chéo: duyệt trong 2 ngày làm việc.', 'R-S5');
   add('m-hw', ['manager'], '14/11/2026 · 00:05', 'Halloween Weekend đã chốt số', 'Doanh thu / chi phí 4,1x; chi phí ưu đãi 38 tr trên dự kiến 45 tr.', 'R-E1');
   return L.sort((a, b) => pDate(b.when) - pDate(a.when));
 }
@@ -1541,37 +1548,9 @@ def('R-N1', {
 ACT.ntOpen = (id) => { const n = notifs(S).find((x) => x.id === id); S.read[id] = true; if (n) go(n.to); };
 ACT.ntAll = () => { notifs(S).forEach((n) => { S.read[n.id] = true; }); toast('Đã đánh dấu đã đọc tất cả.'); render(); };
 
-/* R-S5 ưu đãi chéo Tiktak cho khách Kite */
-const S5_ROWS = [['Half-day Pass miễn phí', 'Lần trải nghiệm đầu tiên', 'Miễn phí', '1 lần', 'Cả ngày · mọi cơ sở', '60 lượt · 6.000.000đ'], ['Day Pass giảm 30%', '3 lần tiếp theo', '30%', '3 lần trong 30 ngày', '13–17h T2–T6 · mọi cơ sở', '80 lượt · 4.800.000đ'], ['Phòng họp giảm 20%', 'Theo giờ thuê', '20%', 'Tối đa 2 lần mỗi tháng', '08–11h T2–T6 · mọi cơ sở', '20 lượt · 4.000.000đ']];
-def('R-S5', {
-  name: 'Ưu đãi chéo: Tiktak cho khách Kite', flow: 'f9', roles: ['admin', 'manager'], role: 'admin', nav: 'camp',
-  snap: () => snap('approved', (s) => { s.today = '20/11/2026'; s.cross.status = 'Nháp'; }),
-  view: (s) => {
-    const x = s.cross; const days = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-    const ro = x.status !== 'Nháp';
-    const acts = s.role === 'admin' && x.status === 'Nháp' ? '<button class="btn btn-s" data-act="saveDraft">Lưu nháp</button><button class="btn btn-p" data-act="s5send">Gửi duyệt</button>'
-      : (s.role === 'manager' && x.status === 'Chờ BL Manager duyệt' ? '<button class="btn btn-p" data-act="s5mgr">Duyệt</button>' : '');
-    const fld = (label, v, unit, help) => '<div class="fld"><label>' + label + '</label><div class="row" style="gap:8px"><input class="inp" value="' + esc(v) + '"' + (ro ? ' disabled' : '') + '>' + (unit ? '<span class="sm muted" style="white-space:nowrap">' + unit + '</span>' : '') + '</div>' + (help ? '<div class="help">' + help + '</div>' : '') + '</div>';
-    return crumb([['Campaign', 'R-C1'], ['Ưu đãi chéo']]) + pageHead('Ưu đãi Tiktak dành cho khách Kite', 'Ưu đãi chỉ phát trong app cho khách của đơn vị khác đã đồng ý nhận ưu đãi từ thương hiệu khác. Chạy như campaign của Tiktak: BL Manager Tiktak duyệt.', acts) +
-      (x.status !== 'Nháp' ? '<div class="mb16">' + tag(x.status, x.status === 'Đã duyệt' ? 't-ok' : 't-warn') + '</div>' : '') +
-      '<div class="grid2" style="align-items:start"><div class="card card-pad"><h3>Đối tượng</h3>' + '<div class="fld"><label>Đơn vị phát ưu đãi *</label><select class="sel" disabled><option>Tiktak</option></select></div><div class="fld"><label>Dành cho khách của *</label><select class="sel" disabled><option>Kite</option></select></div>' +
-      '<div class="fld"><label>Điều kiện khách *</label><div class="row" style="gap:8px"><input class="inp" style="max-width:150px" data-model="cross.days" value="' + esc(x.days) + '"' + (ro ? ' disabled' : '') + '><span class="sm muted">ngày gần nhất có hoá đơn Kite đã đối soát</span></div><div class="help">Chỉ khách đã cài app và đã bật đồng ý nhận ưu đãi từ thương hiệu khác. Ưu đãi chéo chỉ gửi trong app; mỗi khách nhận tối đa 2 ưu đãi chéo mỗi tháng.</div></div>' + kbox('Khách đủ điều kiện hôm nay', '18.240') + '</div>' +
-      '<div class="card card-pad"><h3>Thời gian</h3>' +
-      '<div class="grid2" style="gap:0 12px">' + fld('Từ ngày *', x.from) + fld('Đến ngày *', x.to) + '</div><div class="fld"><label>Người duyệt</label><input class="inp" disabled value="BL Manager Tiktak"></div>' +
-      '<p class="xs muted" style="margin:0">Chi phí dự kiến 14.800.000đ mỗi tháng theo trần lượt ở bảng Ưu đãi. Tiktak chịu chi phí.</p></div></div>' +
-      '<div class="card card-pad mt16"><h3>Ưu đãi</h3><table class="tbl"><thead><tr><th>Ưu đãi</th><th>Mức</th><th>Số lần và hạn</th><th>Khung giờ · nơi dùng</th><th>Trần lượt/tháng · chi phí</th></tr></thead><tbody>' + S5_ROWS.map((r) => '<tr><td><b style="font-weight:500">' + esc(r[0]) + '</b><div class="xs muted">' + esc(r[1]) + '</div></td><td>' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td><td>' + esc(r[4]) + '</td><td>' + esc(r[5]) + '</td></tr>').join('') + '</tbody></table>' + (ro ? '' : '<button class="btn btn-s mt12" data-act="s5add">Thêm ưu đãi</button>') + '</div>' +
-      '<div class="card card-pad mt16"><h3>Khung giờ áp dụng · Day Pass giảm 30%</h3><div class="chips">' + days.map((d) => '<button class="chipf' + (x.hours[d] ? ' act' : '') + '"' + (ro ? '' : ' data-act="s5day" data-arg="' + d + '"') + '>' + d + '</button>').join('') + '</div>' +
-      '<div class="row" style="gap:12px">' + '<div class="fld" style="margin:0"><label>Từ giờ</label><input class="inp" style="width:160px" data-model="cross.h1" value="' + esc(x.h1) + '"' + (ro ? ' disabled' : '') + '></div><div class="fld" style="margin:0"><label>Đến giờ</label><input class="inp" style="width:160px" data-model="cross.h2" value="' + esc(x.h2) + '"' + (ro ? ' disabled' : '') + '></div></div><p class="xs muted" style="margin:10px 0 0">Ngoài khung giờ, ưu đãi vẫn hiện trong Ví nhưng quầy không chọn được.</p></div>' +
-      '<div class="banner bn-info mt16"><div class="sm" style="color:var(--primary)">Lần đầu khách Kite đến Tiktak chỉ nhận Half-day Pass miễn phí. Hoá đơn được giảm trên 30% không tích điểm; Day Pass giảm 30% vẫn tích 3%.</div></div>';
-  },
-});
-ACT.s5day = (d) => { S.cross.hours[d] = !S.cross.hours[d]; render(); };
-ACT.s5add = () => toast('Thêm ưu đãi: chọn điều kiện và phần thưởng, số lần, hạn, khung giờ, trần lượt mỗi tháng.', 'todo');
-ACT.s5send = () => { S.cross.status = 'Chờ BL Manager duyệt'; toast('Đã gửi duyệt. BL Manager Tiktak duyệt trong 2 ngày làm việc.', 'ok'); render(); };
-ACT.s5mgr = () => { S.cross.status = 'Đã duyệt'; toast('Đã duyệt ưu đãi chéo. Membership phát ưu đãi trong app từ 01/12/2026.', 'ok'); render(); };
 /* ================= Khởi động ================= */
 /* Thứ tự trong danh sách màn: theo nhóm FLOWS, trong nhóm theo thứ tự dưới đây */
-const SL_ORDER = ['R-L1', 'R-L2', 'R-N1', 'R-C1', 'R-D3', 'R-D3b', 'R-D4', 'R-D1', 'R-D2', 'R-D5', 'R-B1', 'R-B2a', 'R-B3', 'R-C2', 'R-C3', 'R-C4', 'R-C5', 'R-C6', 'R-E1', 'R-S5'];
+const SL_ORDER = ['R-L1', 'R-L2', 'R-N1', 'R-C1', 'R-D3', 'R-D3b', 'R-D4', 'R-D1', 'R-D2', 'R-D5', 'R-B1', 'R-B2a', 'R-B3', 'R-C2', 'R-C3', 'R-C4', 'R-C5', 'R-C6', 'R-E1'];
 function boot() {
   const key = (id) => { const i = SL_ORDER.indexOf(id); return i < 0 ? 999 : i; };
   ORDER.sort((a, b) => key(a) - key(b));

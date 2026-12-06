@@ -1275,14 +1275,14 @@ function matchQ(c, q) {
   if (fq.length >= 4) return fold(c.name).split(' ').some(w => lev1(w, fq)) || lev1(fold(c.name), fq);
   return false;
 }
-/* bộ lọc danh sách KH: đơn vị, app thành viên, chi tiêu, sinh nhật, ưu đãi chéo */
+/* bộ lọc danh sách KH: đơn vị, app thành viên, chi tiêu, sinh nhật, đồng ý nhận ưu đãi từ thương hiệu khác */
 const CF_DEF = () => ({q:'', tag:'all', unit:'all', app:'all', spend:'all', bday:'all', cross:'all'});
 const CF_OPTS = {
   unit: ['Đơn vị', [['all', 'Tất cả'], ['only', 'Chỉ Kite'], ['multi', 'Kite và Tiktak']]],
   app: ['Cài app', [['all', 'Tất cả'], ['yes', 'Đã cài'], ['no', 'Chưa cài']]],
   spend: ['Chi tiêu', [['all', 'Tất cả'], ['lt1', 'Dưới 1 triệu'], ['1to5', '1 – 5 triệu'], ['gt5', 'Trên 5 triệu']]],
   bday: ['Sinh nhật', [['all', 'Tất cả'], ['m', 'Tháng 10']]],
-  cross: ['Ưu đãi chéo', [['all', 'Tất cả'], ['yes', 'Đồng ý']]]
+  cross: ['Đồng ý nhận ưu đãi từ thương hiệu khác', [['all', 'Tất cả'], ['yes', 'Có']]]
 };
 const multiUnit = c => c.others.some(o => o.use);
 const spendIn = (c, r) => { const v = c.spend ? parseInt(digits(c.spend), 10) : null; return v != null && (r === 'lt1' ? v < 1e6 : r === '1to5' ? v >= 1e6 && v <= 5e6 : v > 5e6); };
@@ -1330,7 +1330,7 @@ function custList() {
   const sub = isGpcn() ? 'GPCN HO thấy KH của mọi đơn vị. SĐT và email che bớt trên danh sách; mở hồ sơ để xem đầy đủ.' : 'Chỉ KH đã có giao dịch tại Kite. SĐT và email che bớt trên danh sách; mở hồ sơ để xem đầy đủ phần của Kite.';
   const acts = mgr ? '<button class="btn btn-p" data-act="segOpen" data-from="cust">Lưu thành tập khách</button>' : '';
   const opt = (v, l, cur) => `<option value="${v}"${cur === v ? ' selected' : ''}>${l}</option>`;
-  const sel = k => `<select class="inp" data-in="cf" data-k="${k}">${CF_OPTS[k][1].map(o => opt(o[0], CF_OPTS[k][0] + ': ' + o[1], f[k])).join('')}</select>`;
+  const sel = k => `<select class="inp" data-in="cf" data-k="${k}"${k === 'cross' ? ' style="width:400px"' : ''}>${CF_OPTS[k][1].map(o => opt(o[0], CF_OPTS[k][0] + ': ' + o[1], f[k])).join('')}</select>`;
   return `${crumb('Khách hàng', 'Danh sách khách hàng')}
   ${pageHead(`Khách hàng của ${isGpcn() ? esc(S.gpcnUnit) : 'Kite'}`, sub, acts)}
   <div class="filters">
@@ -2107,7 +2107,7 @@ def('T1', {flow:'f7', name:'Tổng quan thành viên app', roleHint:'Manager đ�
       <div class="card"><div class="h1-t" style="margin-bottom:12px">Đăng ký từ đâu</div>
         <div class="tbl"><table>${T1_SRC.map(r => `<tr><td>${r[0]}</td><td class="num">${r[1]}%</td><td><div class="hbar" style="width:110px"><i style="width:${r[1]}%"></i></div></td></tr>`).join('')}</table></div>
         <div class="h1-t" style="margin:18px 0 8px">Tích và dùng điểm tháng 10</div>
-        <dl class="dl" style="grid-template-columns:1fr auto;font-size:13px"><dt>Điểm được cộng</dt><dd style="text-align:right">+1.284.300</dd><dt>Điểm đã dùng</dt><dd style="text-align:right">−642.000</dd><dt>Dùng chéo (tích ở Kite, dùng ở Tiktak và ngược lại)</dt><dd style="text-align:right">118.400</dd></dl></div>
+        <dl class="dl" style="grid-template-columns:1fr auto;font-size:13px"><dt>Điểm được cộng</dt><dd style="text-align:right">+1.284.300</dd><dt>Điểm đã dùng</dt><dd style="text-align:right">−642.000</dd><dt>Dùng điểm ở đơn vị khác</dt><dd style="text-align:right">118.400</dd></dl></div>
     </div>`;
   }
 });
@@ -2221,35 +2221,82 @@ def('T3', {flow:'f7', name:'Chi tiết thành viên app', roleHint:'Manager đơ
 });
 
 /* ---- T4 thương hiệu trên app ---- */
+const KITE_STORES = [['Nguyễn Trãi', '235 Nguyễn Trãi, Thanh Xuân'], ['Tràng Tiền', '12 Tràng Tiền, Hoàn Kiếm'], ['Lotus', 'Tầng 1 tổ hợp Lotus, Cầu Giấy'], ['Lê Văn Lương', '6 Lê Văn Lương, Thanh Xuân'], ['Trần Duy Hưng', '102 Trần Duy Hưng, Cầu Giấy'], ['Láng Hạ', '45 Láng Hạ, Đống Đa'],
+  ['Tràng Thi', '18 Tràng Thi, Hoàn Kiếm'], ['Hồ Gươm', '7 Đinh Tiên Hoàng, Hoàn Kiếm'], ['Nguyễn Du', '60 Nguyễn Du, Hai Bà Trưng'], ['Kim Mã', '120 Kim Mã, Ba Đình'], ['Xuân Thủy', '88 Xuân Thủy, Cầu Giấy'], ['Hoàng Quốc Việt', '30 Hoàng Quốc Việt, Cầu Giấy']];
+const mapUrl = a => 'https://maps.google.com/?q=' + encodeURIComponent(a + ', Hà Nội');
 const BRANDS0 = [
-  {id:'b1', name:'Kite Coffee', desc:'Cà phê pha máy và đồ uống theo mùa. Tích 2% mọi hoá đơn, dùng điểm ở cả Kite và Tiktak.', cover:'kite-cover.jpg', pts:true, earn:'Tích 2% mọi hoá đơn · dùng điểm', shops:12, btn:'Chỉ đường', url:'', show:true, upd:'20/10/2026 · Tue Duong'},
-  {id:'b2', name:'Tiktak Co-working', desc:'Không gian làm việc chung: Day Pass, phòng họp, gói tháng. Tích và dùng điểm như ở Kite.', cover:'tiktak-cover.jpg', pts:true, earn:'Tích 3% dịch vụ lẻ, 1% gói tháng · dùng điểm', shops:3, btn:'Đặt chỗ, đặt phòng họp', url:'', show:true, upd:'20/10/2026 · Tue Duong'},
-  {id:'b3', name:'Resort', desc:'Khu nghỉ dưỡng của VNGroup. Xem phòng và đặt phòng trên web.', cover:'resort-cover.jpg', pts:false, earn:'', shops:0, btn:'Đặt phòng', url:'', show:true, upd:'26/10/2026 · Tue Duong'}
+  {id:'b1', name:'Kite Coffee', desc:'Chuỗi cà phê của VNGroup, quán đầu tiên mở ở Tràng Tiền năm 2016; nay có 12 cửa hàng ở Hà Nội. Cà phê pha máy, đồ uống theo mùa và bánh nướng mỗi sáng.', cover:'kite-cover.jpg', pts:true, earn:'Tích 2% mọi hoá đơn · dùng điểm', btn:'Chỉ đường', url:'', show:true, upd:'20/10/2026 · Tue Duong',
+    stores:KITE_STORES.map(([n, a]) => ({name:'Kite Coffee · ' + n, addr:a, map:mapUrl(a)})),
+    products:[
+      {name:'Cà phê sữa đá', img:'ca-phe-sua-da.jpg', desc:'Robusta pha phin, sữa đặc', price:'35.000 đ', isNew:false},
+      {name:'Bạc xỉu', img:'bac-xiu.jpg', desc:'Nhiều sữa, ít cà phê', price:'39.000 đ', isNew:false},
+      {name:'Trà đào cam sả', img:'tra-dao-cam-sa.jpg', desc:'Trà đen, đào ngâm, cam, sả', price:'45.000 đ', isNew:false},
+      {name:'Cold brew cam vàng', img:'cold-brew-cam-vang.jpg', desc:'Ủ lạnh 18 giờ, thêm lát cam vàng', price:'49.000 đ', isNew:true},
+      {name:'Croissant bơ', img:'croissant-bo.jpg', desc:'Nướng mỗi sáng tại quán', price:'32.000 đ', isNew:false},
+      {name:'Bánh mì gà nướng mật ong', img:'banh-mi-ga-nuong.jpg', desc:'Gà nướng mật ong, đồ chua, rau thơm', price:'45.000 đ', isNew:true}]},
+  {id:'b2', name:'Tiktak Co-working', desc:'Không gian làm việc chung của VNGroup từ năm 2019, 3 cơ sở ở Hà Nội. Day Pass, phòng họp, chỗ ngồi cố định và văn phòng riêng; tích và dùng điểm như ở Kite.', cover:'tiktak-cover.jpg', pts:true, earn:'Tích 3% dịch vụ lẻ, 1% gói tháng · dùng điểm', btn:'Đặt chỗ, đặt phòng họp', url:'', show:true, upd:'20/10/2026 · Tue Duong',
+    stores:[['Tiktak Lotus', 'Tầng 3, tầng 5 tổ hợp Lotus, Cầu Giấy'], ['Tiktak Mỹ Đình', 'Toà Keangnam, Nam Từ Liêm'], ['Tiktak 3 Tràng Tiền', '3 Tràng Tiền, Hoàn Kiếm']].map(([n, a]) => ({name:n, addr:a, map:mapUrl(a)})),
+    products:[
+      {name:'Day Pass', img:'tiktak-day-pass.jpg', desc:'Chỗ ngồi tự do cả ngày, 8:00–21:00', price:'150.000 đ / ngày', isNew:false},
+      {name:'Phòng họp 6 người', img:'tiktak-phong-hop.jpg', desc:'Màn hình, bảng trắng; đặt theo giờ', price:'250.000 đ / giờ', isNew:false},
+      {name:'Chỗ ngồi cố định', img:'tiktak-cho-ngoi-co-dinh.jpg', desc:'Bàn riêng, tủ khoá; gói tháng', price:'3.500.000 đ / tháng', isNew:false},
+      {name:'Văn phòng riêng 4 người', img:'tiktak-van-phong-rieng.jpg', desc:'Phòng khoá riêng cho nhóm, kèm giờ phòng họp', price:'14.000.000 đ / tháng', isNew:true}]},
+  {id:'b3', name:'Resort', desc:'Khu nghỉ dưỡng của VNGroup. Xem phòng và đặt phòng trên web.', cover:'resort-cover.jpg', pts:false, earn:'', btn:'Đặt phòng', url:'', show:true, upd:'26/10/2026 · Tue Duong', stores:[], products:[]}
 ];
 const brands = () => S.brands || (S.brands = clone(BRANDS0));
+const BR_SF = () => ({i:-1, name:'', addr:'', map:'', err:''});
+const BR_PF = () => ({i:-1, name:'', img:'', desc:'', price:'', isNew:false, err:''});
+const clip = (s, n) => s.length > n ? s.slice(0, n).replace(/\s+\S*$/, '') + '…' : s;
+/* vẽ lại mà giữ vị trí cuộn của drawer */
+const brRender = () => { const b = document.querySelector('.drw-b'), y = b ? b.scrollTop : 0; render(); const n = document.querySelector('.drw-b'); if (n) n.scrollTop = y; };
 def('T4', {flow:'f7', name:'Thương hiệu trên app', roleHint:'GPCN HO', role:'gpcn', nav:'tv4', tbUnit:'Tất cả đơn vị', units:['Tất cả đơn vị'], allow:() => isGpcn(),
   render() {
     return `${crumb('Thành viên app', 'Thương hiệu trên app')}
     ${pageHead('Thương hiệu trên app', 'Các thương hiệu của VNGroup hiện trong app thành viên. Sửa ở đây, app cập nhật theo trong vài phút.', '<button class="btn btn-p" data-act="brNew">Thêm thương hiệu</button>')}
-    <div class="tbl"><table><tr><th>Thương hiệu</th><th>Tích, dùng điểm</th><th class="num">Điểm bán</th><th>Nút trên app</th><th>Trên app</th><th>Sửa lần cuối</th><th></th></tr>
-      ${brands().map(b => `<tr><td><b style="font-weight:600">${esc(b.name)}</b><div class="small muted">${esc(b.desc || '—')}</div></td><td>${b.pts ? esc(b.earn || 'Có') : '<span class="muted">Chưa tích điểm</span>'}</td><td class="num">${b.shops || '—'}</td><td>${esc(b.btn || '—')}</td>
-        <td>${b.show ? '<span class="tag g">Đang hiện</span>' : '<span class="tag">Đang ẩn</span>'}</td><td>${esc(b.upd)}</td><td class="act"><button class="lk" data-act="brEdit" data-id="${b.id}">Sửa</button></td></tr>`).join('')}
+    <div class="tbl"><table><tr><th style="width:30%">Thương hiệu</th><th>Tích, dùng điểm</th><th class="num">Cửa hàng</th><th class="num">Sản phẩm, dịch vụ</th><th>Nút trên app</th><th>Trên app</th><th>Sửa lần cuối</th><th></th></tr>
+      ${brands().map(b => { const nNew = b.products.filter(p => p.isNew).length; return `<tr><td><b style="font-weight:600">${esc(b.name)}</b><div class="small muted">${esc(clip(b.desc || '—', 80))}</div></td><td>${b.pts ? esc(b.earn || 'Có') : '<span class="muted">Chưa tích điểm</span>'}</td>
+        <td class="num">${b.stores.length || '—'}</td><td class="num">${b.products.length || '—'}${nNew ? `<div class="small muted">${nNew} mới</div>` : ''}</td><td>${esc(b.btn || '—')}</td>
+        <td>${b.show ? '<span class="tag g">Đang hiện</span>' : '<span class="tag">Đang ẩn</span>'}</td><td>${esc(b.upd)}</td><td class="act"><button class="lk" data-act="brEdit" data-id="${b.id}">Sửa</button></td></tr>`; }).join('')}
     </table></div>
     <p class="small muted mt16">Thương hiệu có tích điểm cần đơn vị kinh doanh, điểm bán và file hoá đơn hằng ngày trong CRM Hub. Thương hiệu chỉ giới thiệu thì không cần.</p>`;
   },
   overlay() {
     const d = S.brDraft;
     if (!d) return '';
-    return `<div class="ov side"><div class="drw"><div class="drw-h"><h2>${d.id ? 'Sửa thương hiệu' : 'Thêm thương hiệu'}</h2><button class="lk" data-act="brClose">Đóng</button></div>
+    const sf = d.sf, pf = d.pf, many = d.stores.length > 5 && !d.allS, shown = many ? d.stores.slice(0, 4) : d.stores;
+    const stores = d.stores.length ? `<div class="tbl"><table><tr><th>Cửa hàng</th><th style="width:120px">Link chỉ đường</th><th style="width:96px"></th></tr>
+        ${shown.map((s, i) => `<tr${sf.i === i ? ' class="sel"' : ''}><td><b style="font-weight:600">${esc(s.name)}</b><div class="small muted">${esc(s.addr)}</div></td><td>${s.map ? '<span class="tag g">Có</span>' : '<span class="tag o">Chưa có</span>'}</td>
+          <td class="act"><button class="lk" data-act="brSEdit" data-i="${i}">Sửa</button><button class="lk" data-act="brSDel" data-i="${i}">Gỡ</button></td></tr>`).join('')}
+      </table></div>${many ? `<button class="lk mt8" data-act="brSAll">Xem cả ${d.stores.length} cửa hàng</button>` : ''}` : '<p class="hint mt0">Chưa có cửa hàng nào.</p>';
+    const prods = d.products.length ? `<div class="tbl"><table><tr><th style="width:52px">Ảnh</th><th>Sản phẩm, dịch vụ</th><th class="num">Giá tham khảo</th><th style="width:64px">Mới</th><th style="width:96px"></th></tr>
+        ${d.products.map((p, i) => `<tr${pf.i === i ? ' class="sel"' : ''}><td>${p.img ? `<div title="${esc(p.img)}" style="width:40px;height:40px;border-radius:4px;background:var(--sunken);display:grid;place-items:center">${ic('file', 16)}</div>` : '<span class="tag o">Chưa có</span>'}</td>
+          <td><b style="font-weight:600">${esc(p.name)}</b>${p.isNew ? ' <span class="tag b">Mới</span>' : ''}<div class="small muted">${esc(p.desc || '—')}</div></td><td class="num">${esc(p.price || '—')}</td>
+          <td><div class="sw${p.isNew ? ' on' : ''}" data-act="brPNew" data-i="${i}" style="margin:0"><i></i></div></td>
+          <td class="act"><button class="lk" data-act="brPEdit" data-i="${i}">Sửa</button><button class="lk" data-act="brPDel" data-i="${i}">Gỡ</button></td></tr>`).join('')}
+      </table></div>` : '<p class="hint mt0">Chưa có sản phẩm, dịch vụ nào.</p>';
+    return `<div class="ov side"><div class="drw wide"><div class="drw-h"><h2>${d.id ? 'Sửa thương hiệu' : 'Thêm thương hiệu'}</h2><button class="lk" data-act="brClose">Đóng</button></div>
       <div class="drw-b">
         <div class="fld${d.err ? ' err' : ''}"><label>Tên thương hiệu *</label><input class="inp" data-in="br" data-k="name" value="${esc(d.name)}" placeholder="Ví dụ: Kite Bakery">${d.err ? `<div class="hp">${esc(d.err)}</div>` : ''}</div>
-        <div class="fld"><label>Mô tả ngắn</label><textarea class="inp" data-in="br" data-k="desc" placeholder="Một hai câu giới thiệu, hiện ở trang thương hiệu trong app">${esc(d.desc)}</textarea></div>
+        <div class="fld"><label>Giới thiệu</label><textarea class="inp" data-in="br" data-k="desc" style="min-height:96px" placeholder="Lịch sử, số cửa hàng, điểm nổi bật">${esc(d.desc)}</textarea><div class="hp">Hiện ở đầu trang thương hiệu trong app.</div></div>
         <div class="fld"><span class="fl">Ảnh bìa</span>
           <div class="dz${d.cover ? ' has' : ''}" style="min-height:110px" data-act="brCover"><span class="ic">${ic(d.cover ? 'file' : 'upload', 22)}</span><b>${d.cover ? esc(d.cover) : 'Kéo thả ảnh hoặc click để chọn'}</b><span>.JPG, .PNG · rộng tối thiểu 1200px</span></div></div>
         <div class="fld"><span class="fl" style="font-weight:500">Tích, dùng điểm</span><div class="rds">
           <div class="rd${d.pts ? ' on' : ''}" data-act="brPts" data-v="1"><i></i>Có</div>
           <div class="rd${d.pts ? '' : ' on'}" data-act="brPts" data-v="0"><i></i>Không, chỉ giới thiệu trên app</div></div>
           ${d.pts ? `<input class="inp" data-in="br" data-k="earn" value="${esc(d.earn)}" placeholder="Ví dụ: Tích 2% mọi hoá đơn"><div class="hp">Cách tích điểm hiện trên trang thương hiệu trong app.</div>` : ''}</div>
+        <div class="fld"><span class="fl">Cửa hàng (${d.stores.length})</span>${stores}
+          <div class="bl-card mt8${sf.err ? ' fld err' : ''}" style="margin-bottom:0"><div class="grid g2" style="gap:10px"><input class="inp" data-in="brS" data-k="name" value="${esc(sf.name)}" placeholder="Tên cửa hàng *"><input class="inp" data-in="brS" data-k="addr" value="${esc(sf.addr)}" placeholder="Địa chỉ *"></div>
+            <input class="inp mt8" data-in="brS" data-k="map" value="${esc(sf.map)}" placeholder="Link bản đồ cho nút Chỉ đường (https://)">
+            ${sf.err ? `<div class="hp">${esc(sf.err)}</div>` : ''}
+            <div class="row mt8"><span class="sp"></span>${sf.i >= 0 ? '<button class="btn btn-o btn-sm" data-act="brSCancel">Huỷ sửa</button>' : ''}<button class="btn btn-o btn-sm" data-act="brSAdd">${sf.i >= 0 ? 'Lưu cửa hàng' : 'Thêm cửa hàng'}</button></div></div></div>
+        <div class="fld"><span class="fl">Sản phẩm, dịch vụ (${d.products.length})</span>${prods}
+          <div class="bl-card mt8${pf.err ? ' fld err' : ''}" style="margin-bottom:0"><div class="grid g2" style="gap:10px"><input class="inp" data-in="brP" data-k="name" value="${esc(pf.name)}" placeholder="Tên sản phẩm, dịch vụ *"><input class="inp" data-in="brP" data-k="price" value="${esc(pf.price)}" placeholder="Giá tham khảo, ví dụ 45.000 đ"></div>
+            <input class="inp mt8" data-in="brP" data-k="desc" value="${esc(pf.desc)}" placeholder="Mô tả ngắn">
+            <div class="dz${pf.img ? ' has' : ''} mt8" style="min-height:72px;flex-direction:row" data-act="brPImg"><span class="ic">${ic(pf.img ? 'file' : 'upload', 18)}</span><b>${pf.img ? esc(pf.img) : 'Ảnh sản phẩm: kéo thả hoặc click để chọn'}</b></div>
+            <div class="sw${pf.isNew ? ' on' : ''}" data-act="brPFNew"><i></i>Gắn nhãn Mới</div>
+            ${pf.err ? `<div class="hp">${esc(pf.err)}</div>` : ''}
+            <div class="row"><span class="sp"></span>${pf.i >= 0 ? '<button class="btn btn-o btn-sm" data-act="brPCancel">Huỷ sửa</button>' : ''}<button class="btn btn-o btn-sm" data-act="brPAdd">${pf.i >= 0 ? 'Lưu sản phẩm' : 'Thêm sản phẩm'}</button></div></div>
+          <div class="hp">Danh mục hiện trên trang thương hiệu trong app; ưu đãi tạo ở web Re-MKT.</div></div>
         <div class="fld"><label>Nút trên app</label><input class="inp" data-in="br" data-k="btn" value="${esc(d.btn)}" placeholder="Ví dụ: Xem thực đơn, Đặt phòng"><div class="hp">Để trống nếu không cần nút.</div></div>
         <div class="fld"><label>Đường dẫn của nút</label><input class="inp" data-in="br" data-k="url" value="${esc(d.url)}" placeholder="https://"></div>
         <div class="sw${d.show ? ' on' : ''}" data-act="brShow"><i></i>Hiện trên app</div>
@@ -2544,20 +2591,44 @@ const ACT = {
     S.memLk = null; render();
   },
   /* thương hiệu trên app */
-  brNew() { S.brDraft = {id:null, name:'', desc:'', cover:'', pts:true, earn:'', btn:'', url:'', show:true, err:''}; render(); },
-  brEdit(el) { const b = brands().find(x => x.id === el.dataset.id); S.brDraft = Object.assign({err:''}, clone(b)); render(); },
+  brNew() { S.brDraft = {id:null, name:'', desc:'', cover:'', pts:true, earn:'', btn:'', url:'', show:true, err:'', stores:[], products:[], sf:BR_SF(), pf:BR_PF(), allS:false}; render(); },
+  brEdit(el) { const b = brands().find(x => x.id === el.dataset.id); S.brDraft = Object.assign(clone(b), {err:'', sf:BR_SF(), pf:BR_PF(), allS:false}); render(); },
   brClose() { S.brDraft = null; render(); },
-  brPts(el) { S.brDraft.pts = el.dataset.v === '1'; render(); },
-  brShow() { S.brDraft.show = !S.brDraft.show; render(); },
-  brCover() { const d = S.brDraft; d.cover = 'anh-bia-' + (fold(d.name).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'thuong-hieu') + '.jpg'; render(); },
+  brPts(el) { S.brDraft.pts = el.dataset.v === '1'; brRender(); },
+  brShow() { S.brDraft.show = !S.brDraft.show; brRender(); },
+  brCover() { const d = S.brDraft; d.cover = 'anh-bia-' + (fold(d.name).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'thuong-hieu') + '.jpg'; brRender(); },
+  /* cửa hàng của thương hiệu */
+  brSAll() { S.brDraft.allS = true; brRender(); },
+  brSEdit(el) { const d = S.brDraft, i = +el.dataset.i; d.sf = Object.assign(BR_SF(), clone(d.stores[i]), {i}); brRender(); },
+  brSDel(el) { const d = S.brDraft, i = +el.dataset.i; d.stores.splice(i, 1); if (d.sf.i === i) d.sf = BR_SF(); else if (d.sf.i > i) d.sf.i--; brRender(); },
+  brSCancel() { S.brDraft.sf = BR_SF(); brRender(); },
+  brSAdd() {
+    const d = S.brDraft, f = d.sf, s = {name:f.name.trim(), addr:f.addr.trim(), map:f.map.trim()};
+    if (!s.name || !s.addr) { f.err = 'Nhập tên và địa chỉ cửa hàng.'; brRender(); return; }
+    if (f.i >= 0) d.stores[f.i] = s; else { d.stores.push(s); d.allS = true; }
+    d.sf = BR_SF(); brRender();
+  },
+  /* sản phẩm, dịch vụ: danh mục giới thiệu, không phải ưu đãi */
+  brPNew(el) { const p = S.brDraft.products[+el.dataset.i]; p.isNew = !p.isNew; brRender(); },
+  brPEdit(el) { const d = S.brDraft, i = +el.dataset.i; d.pf = Object.assign(BR_PF(), clone(d.products[i]), {i}); brRender(); },
+  brPDel(el) { const d = S.brDraft, i = +el.dataset.i; d.products.splice(i, 1); if (d.pf.i === i) d.pf = BR_PF(); else if (d.pf.i > i) d.pf.i--; brRender(); },
+  brPCancel() { S.brDraft.pf = BR_PF(); brRender(); },
+  brPFNew() { S.brDraft.pf.isNew = !S.brDraft.pf.isNew; brRender(); },
+  brPImg() { const f = S.brDraft.pf; f.img = (fold(f.name).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'san-pham') + '.jpg'; brRender(); },
+  brPAdd() {
+    const d = S.brDraft, f = d.pf, p = {name:f.name.trim(), img:f.img, desc:f.desc.trim(), price:f.price.trim(), isNew:f.isNew};
+    if (!p.name) { f.err = 'Nhập tên sản phẩm, dịch vụ.'; brRender(); return; }
+    if (f.i >= 0) d.products[f.i] = p; else d.products.push(p);
+    d.pf = BR_PF(); brRender();
+  },
   brSave() {
     const d = S.brDraft, n = d.name.trim(), list = brands();
-    if (!n) { d.err = 'Nhập tên thương hiệu.'; render(); return; }
-    if (list.some(b => b.id !== d.id && fold(b.name) === fold(n))) { d.err = 'Đã có thương hiệu tên này.'; render(); return; }
-    const rec = {name:n, desc:d.desc.trim(), cover:d.cover, pts:d.pts, earn:d.pts ? d.earn.trim() : '', btn:d.btn.trim(), url:d.url.trim(), show:d.show, upd:nowStr().slice(0, 10) + ' · ' + ROLES[S.role].name};
+    if (!n) { d.err = 'Nhập tên thương hiệu.'; render(); document.querySelector('.drw-b').scrollTop = 0; return; }
+    if (list.some(b => b.id !== d.id && fold(b.name) === fold(n))) { d.err = 'Đã có thương hiệu tên này.'; render(); document.querySelector('.drw-b').scrollTop = 0; return; }
+    const rec = {name:n, desc:d.desc.trim(), cover:d.cover, pts:d.pts, earn:d.pts ? d.earn.trim() : '', btn:d.btn.trim(), url:d.url.trim(), show:d.show, stores:clone(d.stores), products:clone(d.products), upd:nowStr().slice(0, 10) + ' · ' + ROLES[S.role].name};
     if (d.id) Object.assign(list.find(b => b.id === d.id), rec);
-    else list.push(Object.assign({id:'b' + (list.length + 1), shops:0}, rec));
-    addLog(d.id ? 'Sửa thương hiệu trên app' : 'Thêm thương hiệu trên app', n, null, [['Tích, dùng điểm', d.pts ? 'Có' : 'Không'], ['Trên app', d.show ? 'Hiện' : 'Ẩn']]);
+    else list.push(Object.assign({id:'b' + (list.length + 1)}, rec));
+    addLog(d.id ? 'Sửa thương hiệu trên app' : 'Thêm thương hiệu trên app', n, null, [['Tích, dùng điểm', d.pts ? 'Có' : 'Không'], ['Cửa hàng', d.stores.length], ['Sản phẩm, dịch vụ', d.products.length], ['Trên app', d.show ? 'Hiện' : 'Ẩn']]);
     toast(d.show ? `Đã lưu ${n}. App cập nhật trong vài phút.` : `Đã lưu ${n}; đang ẩn trên app.`);
     S.brDraft = null; render();
   }
@@ -2603,6 +2674,8 @@ const IN = {
   memEd(el) { S.memEd[el.dataset.k] = el.value; const b = document.querySelector('[data-act=memEdSave]'); if (b) b.disabled = !S.memEd.name.trim(); },
   memLkWhy(el) { S.memLk.why = el.value; render(); },
   br(el) { S.brDraft[el.dataset.k] = el.value; },
+  brS(el) { S.brDraft.sf[el.dataset.k] = el.value; },
+  brP(el) { S.brDraft.pf[el.dataset.k] = el.value; },
   a9(el) { S.a9up[el.dataset.k] = el.value; render(); }
 };
 
