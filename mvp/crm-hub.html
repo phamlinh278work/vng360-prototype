@@ -452,10 +452,10 @@ const ROLE_DEFS = {
   'Nhân viên quầy':        {sys:'Trang quầy', kind:'Mẫu', n:18},
   'Trưởng ca':             {sys:'Trang quầy, CRM Hub', kind:'Mẫu', n:4},
   'Duyệt cặp giữa hai đơn vị': {sys:'CRM Hub', kind:'Mới', n:1, gpcnOnly:true},
-  'Trưởng nhóm CSKH Kite': {sys:'CRM Hub, Re-MKT', kind:'Mới', n:3, kh:'Xem, thêm, sửa', imp:'Xem, thêm', rev:'Duyệt', mem:'Xem, duyệt', camp:'Xem', cap:'50.000 điểm'}
+  'Trưởng nhóm CSKH Kite': {sys:'CRM Hub, Re-MKT', kind:'Mới', n:3, kh:'Xem, thêm, sửa', imp:'Xem, thêm', rev:'Duyệt', camp:'Xem', cap:'50.000 điểm'}
 };
 /* các dòng quyền hiện ở ngăn kéo D2 */
-const PERM_ROWS = [['kh', 'Khách hàng: tìm, hồ sơ'], ['imp', 'Nạp dữ liệu khách'], ['rev', 'Duyệt cặp nghi trùng trong đơn vị'], ['mem', 'Yêu cầu từ khách'], ['camp', 'Campaign của đơn vị (Re-MKT)'], ['cap', 'Hạn mức cộng tay điểm']];
+const PERM_ROWS = [['kh', 'Khách hàng: tìm, hồ sơ'], ['imp', 'Nạp dữ liệu khách'], ['rev', 'Duyệt cặp nghi trùng trong đơn vị'], ['camp', 'Campaign của đơn vị (Re-MKT)'], ['cap', 'Hạn mức cộng tay điểm']];
 /* vai trò Manager đơn vị được giao (GPCN HO cho phép ở D4) */
 const MGR_ASSIGNABLE = ['Staff', 'Trưởng nhóm CSKH Kite'];
 
@@ -565,7 +565,7 @@ function initialState() {
         others:[{bl:'Tiktak', use:false}], notes:[]},
       c6:{id:'c6', code:'KH-000106', name:'Võ Thị F', phoneM:'0906xxx553', emailM:'vo***@mail.com', phone:'0906 780 553', dob:'30/12/1998', email:'vothif@example.com', type:'Cá nhân', tags:[],
         last:null, cnt:null, spend:null, first:null, risk:null, owner:'Hoa Nguyen', manual:true,
-        mem:{since:'22/10/2026', at:'Kite', avail:0, pend:0, consent:{on:true, at:'22/10/2026', cross:false}, fresh:true,
+        mem:{since:'22/10/2026', at:'Kite', avail:0, pend:0, consent:{on:true, at:'22/10/2026', cross:false}, fresh:true, del:{at:'22/10/2026 10:31', until:'05/11/2026'},
           links:{Kite:['ok', 'tự liên kết theo SĐT, 22/10/2026'], Tiktak:['no', '']},
           offers:[]},
         recs:[{bl:'Kite', name:'Võ Thị F', src:'Thêm tay · Hoa Nguyen · 22/10/2026'}],
@@ -589,31 +589,6 @@ function initialState() {
     newCust: 0,
     /* ô chọn khoảng thời gian ở B1, F và khoảng giao dịch gần nhất ở G1 */
     impPeriod: 'all', logPeriod: 'all', txRange: 'all',
-    /* yêu cầu khách gửi từ app Membership */
-    misses: [
-      {id:'ms1', cust:'c1', name:'Nguyễn Văn A', bl:'Kite', inv:'K-2610-0457', day:'26/10/2026', claim:90000, linked:false, photo:1, note:'Quên đưa mã thành viên lúc thanh toán.', at:'27/10/2026 20:15', due:'30/10/2026', status:'cho',
-        found:{at:'26/10/2026 18:42', amt:85000, shop:'Kite Láng Hạ', state:'chua'}},
-      {id:'ms2', cust:'c2', name:'Trần Thị B', bl:'Kite', inv:'K-0310-0112', day:'03/10/2026', claim:120000, linked:true, note:'Không thấy điểm của hoá đơn sáng 03/10.', at:'28/10/2026 08:02', due:'02/11/2026', status:'cho',
-        found:{at:'03/10/2026 08:16', amt:120000, shop:'Kite Láng Hạ', state:'datich', tichAt:'03/10/2026 08:16', tichPts:2400}},
-      {id:'ms3', cust:'c6', name:'Võ Thị F', bl:'Kite', inv:'K-2710-9999', day:'27/10/2026', claim:55000, linked:false, photo:1, note:'', at:'28/10/2026 10:30', due:'02/11/2026', status:'cho', found:null},
-      {id:'ms4', name:'Lý Thu M', bl:'Tiktak', inv:'TT-1810-221', day:'18/10/2026', claim:1200000, linked:false, photo:1, note:'Thuê phòng họp, quầy không quét mã.', at:'23/10/2026 17:20', due:'28/10/2026', status:'cho',
-        found:{at:'18/10/2026 14:05', amt:1200000, shop:'Tiktak Lotus', state:'chua'}}
-    ],
-    dels: [
-      {id:'dr1', kind:'xoa', name:'Phùng Gia Z', code:'KH-000118', bl:'Kite', at:'12/10/2026 21:05', hold:'26/10/2026 21:05', due:'01/11/2026', status:'dang', avail:4200, neg:0, vouchers:1, invs:12,
-        steps:{lock:'12/10/2026 21:05', hold:true, debt:false, erase:false, sms:false}},
-      {id:'dr2', kind:'xoa', name:'Vũ Hoàng P', code:'KH-000121', bl:'Kite', at:'20/10/2026 09:12', hold:'03/11/2026 09:12', due:'09/11/2026', status:'dang', avail:0, neg:1500, vouchers:1, invs:5,
-        steps:{lock:'20/10/2026 09:12', hold:true, debt:false, erase:false, sms:false}},
-      {id:'dr0', kind:'xoa', name:'Âu Gia V', code:'KH-000096', bl:'Tiktak', at:'02/10/2026 16:40', hold:'16/10/2026 16:40', due:'22/10/2026', status:'xong', avail:0, neg:0, vouchers:0, invs:3, doneAt:'17/10/2026 11:20', by:'Tue Duong',
-        steps:{lock:'02/10/2026 16:40', hold:true, debt:true, erase:true, sms:true}}
-    ],
-    consents: [
-      {name:'Trần Thị B', cust:'c2', bl:'Kite', at:'20/10/2026 21:14', via:'app · Tài khoản › Đồng ý và thông báo'},
-      {name:'Đoàn Thị Q', bl:'Kite', at:'17/10/2026 07:58', via:'app · Tài khoản › Đồng ý và thông báo'},
-      {name:'Kiều Minh R', bl:'Tiktak', at:'11/10/2026 12:30', via:'gửi yêu cầu xoá rồi huỷ yêu cầu, giữ rút đồng ý'}
-    ],
-    vtab: {v1:'cho', v3:'cho', v5:'xoa'},
-    msDraft: {reason:''},
     /* thiết lập (S1, S2, D3) */
     bls: [
       {code:'KITE', name:'Kite', type:'Cà phê', link:'Thẻ KH Kite', tool:'iPOS, trang nhân viên quầy', shops:12, on:true},
@@ -642,20 +617,11 @@ function initialState() {
       {id:'t3', unit:'Tiktak', name:'Phạm Ngọc Anh', email:'anh.pham@tiktak.vn', role:'Staff', desks:[]},
       {id:'t4', unit:'Tiktak', name:'Đỗ Minh Khôi', email:'khoi.do@tiktak.vn', role:'Manager', desks:null}
     ],
-    /* D4, D5, D6, K3, V7, V9 */
+    /* D4, D5, D6, K3 */
     roleSel: 'Trưởng nhóm CSKH Kite',
     lockDraft: null,
     defMgr: {Kite:'Hoa Nguyen', Tiktak:'Đỗ Minh Khôi'},
     crossReviewers: [{name:'Vũ Thị Ngọc', email:'vu.thingoc@vng.vn', unit:'Phòng GPCN', pair:'Kite – Tiktak', from:'02/11/2026'}],
-    sup: {q:'0912 345 678', dob:'12/04/1992', name:'Nguyễn Thu Hà', inv:'HD-KL-88415 · Kite Láng Hạ · 04/11 · 85.000 đ', phone:'0988 123 456', open:true},
-    v9: [
-      {id:'w1', unit:'Tiktak', kind:'Không tìm thấy hoá đơn', det:'HD-TT3-10253 · 350.000đ · 06/11', shop:'Tiktak 3 Tràng Tiền', hint:'Gợi ý: HD-TT3-10235', hintSub:'Cùng ngày, lệch 0đ, chưa ai nhận', due:['o', 'Còn 2 ngày'], act:'Gán / Huỷ'},
-      {id:'w2', unit:'Tiktak', kind:'Lệch số tiền lớn', det:'HD-TT4-2210 · nhập 1.200.000đ, lô 820.000đ', shop:'Tiktak 4', hint:'Lệch 32%', hintSub:'Điểm khách giữ theo số thấp hơn', due:['o', 'Còn 3 ngày'], act:'Xem'},
-      {id:'w3', unit:'Tiktak', kind:'Hoá đơn cần sửa', det:'HD-TT3-10260 · thiếu nhóm dịch vụ', shop:'Tiktak 3 Tràng Tiền', hint:'Lô 06/11', hintSub:'Dòng lỗi, lô vẫn đối soát', due:['b', 'Chờ Tiktak'], act:'Sửa'},
-      {id:'w4', unit:'Tiktak', kind:'Lệch điểm VNG 360', det:'HD-TT4-2214 · trang quầy trừ 30.000 điểm, file không ghi', shop:'Tiktak 4', hint:'Đối soát hai chiều', hintSub:'', due:['r', 'Còn 1 ngày'], act:'Xem'},
-      {id:'w6', unit:'Kite', kind:'Hoá đơn cần sửa', det:'12 dòng lô 06/11 · sai nhóm sản phẩm', shop:'Kite Nguyễn Du', hint:'Lô 06/11', hintSub:'Dòng lỗi, lô vẫn đối soát', due:['b', 'Chờ Kite'], act:'Sửa'},
-      {id:'w7', unit:'Kite', kind:'Không tìm thấy hoá đơn', det:'K-0611-0219 · 65.000đ · 06/11', shop:'Kite Hồ Gươm', hint:'Lô 06/11 đang kiểm', hintSub:'Tự khớp lại khi lô kiểm xong', due:['o', 'Còn 3 ngày'], act:'Xem'}
-    ],
     a9filter: 'all'
   };
 }
@@ -671,7 +637,6 @@ const mgrUp = () => S.role === 'manager' || S.role === 'gpcn';
 const staffHas = k => staffUser().roles.some(r => (ROLE_DEFS[r[0]] || {})[k]);
 const canImport = () => mgrUp() || (S.role === 'staff' && staffHas('imp'));
 const canReview = () => mgrUp() || (S.role === 'staff' && staffHas('rev'));
-const canMem = () => mgrUp() || (S.role === 'staff' && staffHas('mem'));
 const inCrm = () => !isSup();
 
 /* ---------- giờ cho thao tác mới ---------- */
@@ -703,7 +668,6 @@ const FLOWS = [
   {key:'f2', name:'Hợp nhất hồ sơ: duyệt cặp, tách, soát mẫu'},
   {key:'f3', name:'Khách hàng và hồ sơ 360°'},
   {key:'f4', name:'Tổng quan và báo cáo'},
-  {key:'f6', name:'Yêu cầu từ khách'},
   {key:'f7', name:'Thành viên app'},
   {key:'f5', name:'Đăng nhập, quyền và lịch sử thao tác'}
 ];
@@ -713,7 +677,6 @@ const LIST_ORDER = ['S1','S2','D1','D2','D3','D4','D5','D6','N1',
   'C1','C2','C3','K1','K2','I4',
   'G1','I1','I2','I3','I6','I7',
   'H1','H2','L4',
-  'V3','V4','V5','V6','V9',
   'T1','T2','T3','T4',
   'M1','M2','X1','F'];
 function def(id, o) { SCREENS[id] = Object.assign({id, code:id, fig:true}, o); }
@@ -730,10 +693,6 @@ const NAV = [
     {key:'napmoi', label:'Nạp file mới', go:'A1'},
     {key:'lsnap', label:'Lịch sử nạp', go:'B1'},
     {key:'hddem', label:'Hoá đơn hằng ngày', go:'A9', show:() => mgrUp()}]},
-  {key:'yc', label:'Yêu cầu từ khách', icon:'inbox', go:'V3', show:() => canMem(), kids:[
-    {key:'td', label:'Báo thiếu điểm', go:'V3', show:() => !isSup(), note:() => memCount('misses')},
-    {key:'xoa', label:'Xoá tài khoản, rút đồng ý', go:'V5', show:() => isGpcn(), note:() => memCount('dels')},
-    {key:'cxl', label:'Cần xử lý', go:'V9', show:() => mgrUp()}]},
   {key:'tv', label:'Thành viên app', icon:'phone', go:'T1', show:() => mgrUp(), kids:[
     {key:'tv1', label:'Tổng quan thành viên', go:'T1'},
     {key:'tv2', label:'Danh sách thành viên', go:'T2'},
@@ -1452,6 +1411,9 @@ const extLink = (href, label) => `<a class="lk" href="${href}" target="_blank" r
 /* lịch sử mua cũ tự nối theo SĐT khi khách đăng ký app: [số hoá đơn trước khi đăng ký, điểm cũ Kite đã chuyển] */
 const OLD_HIST = {c1:{Kite:[12, 18200], Tiktak:[3]}, c2:{Kite:[0, 0], Tiktak:[1]}, c3:{Kite:[9, 4300]}, c6:{Kite:[0, 0]}};
 const oldHist = (c, b) => ((c.mem.links || {})[b] || [])[0] === 'no' ? null : (OLD_HIST[c.id] || {})[b] || null;
+/* khách xoá tài khoản trong app: khoá ngay, hệ thống tự xoá sau 14 ngày; CRM Hub chỉ hiện trạng thái */
+const delTag = d => d.done ? '<span class="tag">Đã xoá tài khoản app</span>' : `<span class="tag o">Chờ xoá đến ${esc(d.until.slice(0, 5))}</span>`;
+const memDel = m => { const c = m.cid && S.customers[m.cid]; return c && c.mem ? c.mem.del : m.del; };
 function memCard(c) {
   const m = c.mem;
   if (!m) return `<div class="card"><h3>Thành viên Membership</h3>
@@ -1461,8 +1423,9 @@ function memCard(c) {
   return `<div class="card"><h3 class="row" style="gap:8px">Thành viên Membership <span class="tag v">Thành viên</span><span class="sp"></span>${mid && mgrUp() ? `<button class="lk" data-go="T3/${mid}">Xem thành viên</button>` : ''}</h3>
     <dl class="dl" style="grid-template-columns:130px 1fr;font-size:13px">
       <dt>Thành viên từ</dt><dd>${esc(m.since)} · đăng ký tại ${esc(m.at)}</dd>
+      ${m.del ? `<dt>Tài khoản app</dt><dd>${delTag(m.del)} <span class="small muted">${m.del.done ? esc(m.del.done) : `khách xoá trong app ${esc(m.del.at)} · đã khoá, tự xoá sau 14 ngày`}</span></dd>` : ''}
       <dt>Điểm khả dụng</dt><dd>${m.avail < 0 ? `<span class="tag r">${num(m.avail)} điểm</span> <span class="small muted">số dư âm, trừ dần vào điểm lần sau</span>` : num(m.avail) + ' điểm'}${m.pend ? `<div class="small muted">Chờ đối soát +${num(m.pend)} · dùng được từ ${esc(m.pendAt)}</div>` : ''}</dd>
-      <dt>Nhận ưu đãi</dt><dd>${m.consent.on ? `<span class="tag g">Đã đồng ý</span> <span class="small muted">từ ${esc(m.consent.at)}</span>${mgrUp() ? `<div><button class="lk" data-act="logOptOut" data-id="${c.id}">Ghi rút đồng ý</button></div>` : ''}` : `<span class="tag">Đã rút đồng ý</span> <span class="small muted">${esc(m.consent.at)} · không nhận ưu đãi từ campaign</span>`}</dd>
+      <dt>Nhận ưu đãi</dt><dd>${m.consent.on ? `<span class="tag g">Đã đồng ý</span> <span class="small muted">từ ${esc(m.consent.at)}</span>${mgrUp() && !m.del ? `<div><button class="lk" data-act="logOptOut" data-id="${c.id}">Ghi rút đồng ý</button></div>` : ''}` : `<span class="tag">Đã rút đồng ý</span> <span class="small muted">${esc(m.consent.at)} · không nhận ưu đãi từ campaign</span>`}</dd>
       <dt>Ưu đãi từ thương hiệu khác</dt><dd>${m.consent.on && m.consent.cross ? '<span class="tag g">Đã đồng ý</span>' : '<span class="tag">Chưa đồng ý</span>'}</dd>
     </dl>
     <div class="sec-t" style="font-size:13px;margin:14px 0 8px">Lịch sử mua cũ</div>
@@ -1568,15 +1531,14 @@ const KPI_META = {active:['KH đang hoạt động', 3214], new:['KH mới', 412
 const num = n => n.toLocaleString('vi-VN').replace(/,/g, '.');
 const H1_WEEKS = [['Tuần 36', 2880], ['Tuần 37', 2940], ['Tuần 38', 3010], ['Tuần 39', 2990], ['Tuần 40', 3060], ['Tuần 41', 3120], ['Tuần 42', 3170], ['Tuần này', 3214]];
 const H1_TODO = [
-  {cls:'w', n:12, t:'Dòng hoá đơn cần sửa', s:'Lô hoá đơn 06/11 của Kite Nguyễn Du có 12 dòng sai nhóm sản phẩm; điểm gắn các dòng này đang chờ.', a:'Mở Cần xử lý →', go:'V9'}
+  {cls:'w', n:12, t:'Dòng hoá đơn cần sửa', s:'Lô hoá đơn 06/11 của Kite Nguyễn Du có 12 dòng sai nhóm sản phẩm. Sửa và nạp lại; điểm chờ không khớp hoá đơn quá 14 ngày tự huỷ, báo khách.', a:'Mở hoá đơn hằng ngày →', go:'A9'}
 ];
-/* việc từ app Membership trong khối Cần xử lý hôm nay */
+/* việc trong khối Việc hôm nay */
 function h1Todo() {
-  const out = H1_TODO.slice(), ms = memPending('misses');
+  const out = H1_TODO.slice();
   /* cặp chờ duyệt trong Kite, đếm từ hàng chờ C1 */
   const q = S.pairs.filter(p => !p.done && !p.cancelled && !p.cross), late = q.filter(p => p.age > 7).length;
   if (q.length) out.unshift({cls:'', n:q.length, t:'Cặp hồ sơ nghi trùng chờ duyệt', s:(late ? `${late} cặp đã chờ quá 7 ngày. ` : '') + 'Quá 14 ngày cặp sẽ chuyển lên GPCN HO.', a:'Mở hàng chờ duyệt →', go:'C1'});
-  if (ms.length) out.push({cls:'', n:ms.length, t:'Khách báo thiếu điểm', s:'Trả lời trong 3 ngày làm việc; tra hoá đơn trong dữ liệu Kite.', a:'Mở danh sách →', go:'V3'});
   return out;
 }
 
@@ -1597,7 +1559,7 @@ def('H1', {flow:'f4', name:'Tổng quan đơn vị', roleHint:'Manager đơn v�
     <div class="h1-row">
       <div class="card"><div class="h1-t">KH đang hoạt động theo tuần</div><div class="small muted">8 tuần gần nhất · KH có ít nhất 1 giao dịch tại Kite trong 30 ngày tính đến cuối tuần</div>
         <div class="wk-bars">${H1_WEEKS.map((w, i) => `<div class="wk${i === H1_WEEKS.length - 1 ? ' cur' : ''}"><span>${num(w[1])}</span><i style="height:${Math.round(w[1] / max * 150)}px"></i><em>${w[0]}</em></div>`).join('')}</div></div>
-      <div class="card"><div class="h1-t" style="margin-bottom:12px">Cần xử lý hôm nay</div>
+      <div class="card"><div class="h1-t" style="margin-bottom:12px">Việc hôm nay</div>
         ${h1Todo().map(x => `<div class="todo ${x.cls}"><b>${x.n}</b><div><div>${esc(x.t)}</div><div class="small muted">${esc(x.s)}</div><button class="lk" data-go="${x.go}">${esc(x.a)}</button></div></div>`).join('')}</div>
     </div>`;
   }
@@ -1638,182 +1600,6 @@ def('L4', {flow:'f4', name:'Báo cáo Nguy cơ rời bỏ', roleHint:'Manager đ
     <div class="filters"><select class="inp" data-in="l4lv">${[['all', 'Mọi mức'], ['Cao', 'Cao'], ['Trung bình', 'Trung bình']].map(o => `<option value="${o[0]}"${lv === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></div>
     <div class="tbl"><table><tr><th>Khách hàng</th><th>Đơn vị</th><th>Mức</th><th>Lý do</th></tr>
       ${rows.map(r => `<tr><td><b style="font-weight:600">${r[0]}</b><div class="small muted">${r[1]}</div></td><td>${r[2]}</td><td>${riskH(r[3])}</td><td>${r[4]} ngày chưa quay lại</td></tr>`).join('')}</table></div>`;
-  }
-});
-
-/* ================= LUỒNG 5 · YÊU CẦU TỪ APP MEMBERSHIP ================= */
-/* Manager và người có vai trò xử lý yêu cầu thấy yêu cầu của Kite; GPCN HO thấy mọi đơn vị; xoá tài khoản chỉ GPCN HO. */
-const memScope = x => isGpcn() || x.bl === 'Kite';
-function memPending(kind) { return S[kind].filter(x => memScope(x) && (kind === 'dels' ? x.status === 'dang' : x.status === 'cho')); }
-function memCount(kind) {
-  const p = memPending(kind);
-  return p.length ? `${p.length} chờ` : '';
-}
-const tabBtns = (key, tabs) => `<div class="row" style="margin-bottom:16px">${tabs.map(t => `<button class="btn btn-sm ${S.vtab[key] === t[0] ? 'btn-p' : 'btn-o'}" data-act="vTab" data-k="${key}" data-v="${t[0]}">${esc(t[1])}</button>`).join('')}</div>`;
-const custLink = x => x.cust && S.customers[x.cust] ? `<button class="lk" data-go="I1/${x.cust}">${esc(x.name)}</button>` : esc(x.name);
-const dayLeft = d => { const n = -daysTo(d); return n > 0 ? `còn ${n} ngày` : n === 0 ? 'đến hạn hôm nay' : `quá ${-n} ngày`; };
-/* so một mốc "dd/mm/yyyy hh:mm" với giờ dữ liệu mẫu 28/10/2026 15:00 */
-const NOW_MS = Date.UTC(2026, 9, 28, 15, 0);
-const atMs = s => { const [d, t] = s.split(' '); const [dd, mm, yy] = d.split('/').map(Number); const [h, mi] = (t || '00:00').split(':').map(Number); return Date.UTC(yy, mm - 1, dd, h, mi); };
-const passed = s => atMs(s) <= NOW_MS;
-const memEmpty = (t, s) => `<div class="empty"><div class="ic">${ic('check', 22)}</div><b>${esc(t)}</b><p>${esc(s)}</p></div>`;
-const reasonBox = (inKey, list, cur, other, sayFn) => `<div class="fld mb0"><label>Lý do từ chối (gửi cho khách)</label>
-    <select class="inp" style="max-width:560px" data-in="${inKey}"><option value="">Chọn lý do</option>${list.map(r => `<option${cur === r ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select>
-    <div class="hp">${cur ? 'Câu khách nhận trong app: “' + esc(sayFn(cur === 'Khác' ? (other || '…') : cur)) + '”' : 'Khách nhận lý do này trong app.'}</div></div>`;
-/* tỉ lệ tích trên tiền thực thu trước VAT: Kite 2%; Tiktak 3% dịch vụ lẻ (phòng họp, sự kiện, Day Pass, Half-day Pass, combo Work & Coffee) */
-const RATE = {Kite:0.02, Tiktak:0.03};
-const RATE_TXT = {Kite:'2% số tiền', Tiktak:'3% số tiền dịch vụ lẻ'};
-
-/* ---- V3, V4 báo thiếu điểm ---- */
-const MS_REASONS = ['Không tìm thấy hoá đơn', 'Hoá đơn đã được tích điểm', 'Hoá đơn không đủ điều kiện tích điểm (trả bằng điểm hoặc đã huỷ)'];
-const msSay = r => `Chưa cộng được điểm: ${r.charAt(0).toLowerCase() + r.slice(1)}. Kiểm tra lại số hoá đơn in trên phiếu rồi gửi lại.`;
-const msPts = x => Math.round(x.found.amt * RATE[x.bl]);
-const msKind = x => x.linked ? 'Đã gắn thành viên' : 'Chưa gắn · có ảnh';
-function missQueue() {
-  const all = S.misses.filter(memScope), tab = S.vtab.v3, nCho = all.filter(x => x.status === 'cho').length;
-  const rows = all.filter(x => tab === 'cho' ? x.status === 'cho' : x.status !== 'cho');
-  let h = `${crumb('Yêu cầu từ khách', 'Báo thiếu điểm')}
-  ${pageHead('Báo thiếu điểm', `Khách báo trong app kèm số hoá đơn. Hoá đơn chưa gắn thành viên: gửi trong 7 ngày kể từ ngày mua, kèm ảnh hoá đơn; hoá đơn đã gắn thành viên: gửi trong 6 tháng. Quá hạn thì app không nhận. Tra hoá đơn trong dữ liệu ${isGpcn() ? 'của đơn vị' : 'Kite'} rồi cộng điểm hoặc từ chối; trả lời trong 3 ngày làm việc.`, extLink(MEM_APP + '#M20', 'Màn khách gửi'))}
-  ${tabBtns('v3', [['cho', `Chờ xử lý (${nCho})`], ['xong', `Đã xử lý (${all.length - nCho})`]])}`;
-  if (!rows.length) return h + memEmpty(tab === 'cho' ? 'Không có báo thiếu điểm nào chờ xử lý' : 'Chưa xử lý báo thiếu điểm nào', 'Yêu cầu khách gửi từ màn Báo thiếu điểm trong app vào đây.');
-  h += `<div class="tbl"><table><tr><th>Khách</th>${isGpcn() ? '<th>Đơn vị</th>' : ''}<th>Số hoá đơn</th><th>Ngày mua</th><th>Loại hoá đơn</th><th>Gửi lúc</th><th>${tab === 'cho' ? 'Hạn trả lời' : 'Kết quả'}</th><th>Thao tác</th></tr>
-  ${rows.map(x => `<tr class="click" data-go="V4/${x.id}"><td>${esc(x.name)}</td>${isGpcn() ? `<td><span class="tag">${esc(x.bl)}</span></td>` : ''}<td>${esc(x.inv)}</td><td>${esc(x.day)}</td><td>${msKind(x)}</td><td>${esc(x.at)}</td>
-    <td>${tab === 'cho' ? `${esc(x.due)} <span class="small muted">· ${dayLeft(x.due)}</span>` : (x.status === 'cong' ? `<span class="tag g">Đã cộng +${num(x.pts)} điểm</span>` : '<span class="tag r">Đã từ chối</span>') + ` <span class="small muted">${esc(x.by)} · ${esc(x.doneAt)}</span>`}</td>
-    <td><button class="lk" data-go="V4/${x.id}">${tab === 'cho' ? 'Xét' : 'Xem'}</button></td></tr>`).join('')}
-  </table></div>`;
-  return h;
-}
-function missReview(id) {
-  const x = S.misses.find(y => y.id === id) || S.misses[0], f = x.found, d = S.msDraft;
-  const head = crumb('Yêu cầu từ khách', ['Báo thiếu điểm', 'V3'], x.inv);
-  const left = `<div class="card"><h3>Khách báo trong app</h3><dl class="dl" style="grid-template-columns:150px 1fr">
-      <dt>Khách</dt><dd>${custLink(x)}</dd><dt>Số hoá đơn</dt><dd>${esc(x.inv)}</dd><dt>Ngày mua</dt><dd>${esc(x.day)} · ${esc(x.bl)}</dd><dt>Số tiền khách khai</dt><dd>${money(x.claim)}</dd>
-      ${x.linked ? `<dt>Ghi chú của khách</dt><dd>${esc(x.note || '—')}</dd>` : `<dt>Ảnh hoá đơn, ghi chú</dt><dd>Có ${x.photo || 1} ảnh${x.note ? ' · ' + esc(x.note) : ''}</dd>`}
-      <dt>Gửi lúc</dt><dd>${esc(x.at)}, trong hạn ${x.linked ? '6 tháng' : '7 ngày'} từ ngày mua · hạn trả lời ${esc(x.due)}</dd></dl></div>`;
-  let look;
-  if (!f) look = `<div class="al e mb0"><b>Không tìm thấy hoá đơn ${esc(x.inv)}</b>Dữ liệu ${esc(x.bl)} tính đến 28/10/2026 không có hoá đơn số này ngày ${esc(x.day)}.</div>`;
-  else if (f.state === 'datich') look = `<div class="al w"><b>Hoá đơn đã được tích điểm</b>Đã tích lúc ${esc(f.tichAt)} cho chính tài khoản này (+${num(f.tichPts)} điểm). Không cộng lại.</div>
-      <dl class="dl" style="grid-template-columns:150px 1fr"><dt>Thời điểm</dt><dd>${esc(f.at)}</dd><dt>Quầy</dt><dd>${esc(f.shop)}</dd><dt>Số tiền</dt><dd>${money(f.amt)}</dd></dl>`;
-  else look = `<div class="al i"><b>Tìm thấy hoá đơn, chưa tích điểm cho tài khoản nào</b>Khớp số hoá đơn và ngày mua.</div>
-      <dl class="dl" style="grid-template-columns:150px 1fr"><dt>Thời điểm</dt><dd>${esc(f.at)}</dd><dt>Quầy</dt><dd>${esc(f.shop)}</dd>
-      <dt>Số tiền theo dữ liệu ${esc(x.bl)}</dt><dd>${money(f.amt)}${f.amt !== x.claim ? ` <span class="tag o">khách khai ${money(x.claim)}</span>` : ''}</dd></dl>`;
-  let h = `${head}${pageHead(`Báo thiếu điểm · hoá đơn ${esc(x.inv)}`, `${esc(x.name)} · ${esc(x.bl)} · hoá đơn ${x.linked ? 'đã gắn thành viên' : 'chưa gắn thành viên'} · gửi lúc ${esc(x.at)}`)}`;
-  const grid = `<div class="grid g2">${left}<div class="card"><h3>Tra trong dữ liệu ${esc(x.bl)}</h3>${look}</div></div>`;
-  if (x.status !== 'cho') return h + `<div class="al ${x.status === 'cong' ? 'i' : 'e'} form-w"><b>${x.status === 'cong' ? `Đã cộng +${num(x.pts)} điểm` : 'Đã từ chối'}</b>${esc(x.by)} · ${esc(x.doneAt)}${x.reason ? '. Lý do gửi khách: ' + esc(x.reason) : '. Khách đã nhận kết quả trong app.'}</div>${grid}<div class="mt16"><button class="btn btn-o" data-go="V3">Về danh sách</button></div>`;
-  h += grid;
-  const canAdd = f && f.state === 'chua';
-  if (canAdd) h += `<div class="al i mt16"><b>Nếu cộng điểm</b>+${num(msPts(x))} điểm, bằng ${RATE_TXT[x.bl]} theo dữ liệu ${esc(x.bl)}. Điểm vào trạng thái chờ đối soát, dùng được từ 12:00 hôm sau. Khách nhận kết quả trong app (màn M20c của Membership).</div>`;
-  h += `<div class="card mt16"><h3>Quyết định</h3>${reasonBox('msReason', MS_REASONS, d.reason, null, msSay)}
-    <div class="row mt16"><span class="sp hint">Mỗi quyết định ghi vào lịch sử thao tác và gửi kết quả về app.</span>
-      <button class="btn btn-o" data-act="msReject" data-id="${x.id}" ${d.reason ? '' : 'disabled'}>Từ chối</button>
-      <button class="btn btn-p" data-act="msApprove" data-id="${x.id}" ${canAdd && !d.reason ? '' : 'disabled'}>Cộng ${canAdd ? '+' + num(msPts(x)) + ' ' : ''}điểm</button></div></div>`;
-  return h;
-}
-def('V3', {flow:'f6', name:'Báo thiếu điểm', roleHint:'Manager đơn vị · người có vai trò xử lý yêu cầu · GPCN HO thấy mọi đơn vị', role:'manager', nav:'td', allow:() => canMem(), render:missQueue});
-def('V4', {flow:'f6', name:'Xét một báo thiếu điểm', roleHint:'Mở từ V3: tìm thấy (Nguyễn Văn A), đã tích (Trần Thị B), không tìm thấy (Võ Thị F)', role:'manager', nav:'td',
-  allow:p => canMem() && memScope(S.misses.find(y => y.id === (p || 'ms1')) || {bl:'Kite'}),
-  enter(p) {
-    const id = p || 'ms1', x = S.misses.find(y => y.id === id) || S.misses[0];
-    if (S.msDraft.id !== id) S.msDraft = {id, reason:!x.found ? MS_REASONS[0] : x.found.state === 'datich' ? MS_REASONS[1] : ''};
-  },
-  render:p => missReview(p || 'ms1')});
-
-/* ---- V5, V6 xoá tài khoản, rút đồng ý (GPCN HO) ---- */
-const holdOver = x => passed(x.hold);
-const delSteps = x => [
-  {k:'lock', t:'Khoá tài khoản thành viên, đăng xuất mọi thiết bị', s:`Tự động lúc khách gửi yêu cầu · ${x.steps.lock}`, auto:true, done:true},
-  {k:'hold', t:'Giữ điểm và voucher 14 ngày, khách còn huỷ được yêu cầu', s:`Từ ${x.at} đến ${x.hold}${holdOver(x) ? ' · đã hết hạn giữ' : ' · ' + dayLeft(x.hold.slice(0, 10))}. Khách huỷ thì tài khoản mở lại, giữ nguyên điểm và voucher.`, auto:true, done:true, badge:holdOver(x) || x.status === 'xong' ? '' : ['o', 'Đang giữ']},
-  {k:'debt', t:x.neg ? `Xoá nợ số dư âm ${num(x.neg)} điểm` : 'Số dư điểm âm: không có', s:x.neg ? 'Không trừ vào tiền của khách' : 'Không cần làm gì', auto:!x.neg, done:!x.neg || x.steps.debt},
-  {k:'erase', t:'Xoá thông tin cá nhân trong Membership và CRM Hub', s:`Họ tên, SĐT, email, ngày sinh. Giữ mã KH và dấu vết ${x.invs} hoá đơn đã tích (số hoá đơn, ngày, đơn vị, số điểm) để hoá đơn không được tích lại; đưa vào danh sách đã xoá, không nạp lại.`, auto:false, done:x.steps.erase},
-  {k:'sms', t:'Gửi tin Zalo báo khách đã hoàn tất', s:'Tự động khi bấm Xác nhận hoàn tất', auto:true, done:x.steps.sms}];
-const delProgress = x => `${delSteps(x).filter(s => s.done).length}/5 bước`;
-const delState = x => x.status === 'xong' ? ['g', 'Hoàn tất'] : holdOver(x) ? ['o', 'Chờ xác nhận'] : ['o', 'Còn huỷ được'];
-function delQueue() {
-  const tab = S.vtab.v5, dang = S.dels.filter(x => x.status === 'dang').length;
-  let h = `${crumb('Yêu cầu từ khách', 'Xoá tài khoản, rút đồng ý')}
-  ${pageHead('Xoá tài khoản, rút đồng ý', 'Khách gửi từ app Membership. Xoá tài khoản: tài khoản khoá ngay, điểm và voucher được giữ 14 ngày để khách huỷ yêu cầu; hết 14 ngày GPCN HO xác nhận, toàn bộ xong trong 20 ngày. Rút đồng ý có hiệu lực ngay, chỉ hiện để theo dõi.', extLink(MEM_APP + '#M30', 'Màn khách gửi'))}
-  ${tabBtns('v5', [['xoa', `Yêu cầu xoá tài khoản (${dang} đang xử lý)`], ['rut', `Rút đồng ý nhận ưu đãi (${S.consents.length})`]])}`;
-  if (tab === 'rut') return h + `<div class="al i"><b>Có hiệu lực ngay lúc khách rút</b>Khách không nhận ưu đãi từ campaign và không vào tập gửi của web Re-MKT; vẫn nhận thông báo giao dịch. Không cần xử lý tay.</div>
-    <div class="tbl"><table><tr><th>Khách</th><th>Đơn vị</th><th>Rút lúc</th><th>Qua</th></tr>
-    ${S.consents.map(x => `<tr><td>${custLink(x)}</td><td><span class="tag">${esc(x.bl)}</span></td><td>${esc(x.at)}</td><td>${esc(x.via)}</td></tr>`).join('')}</table></div>`;
-  return h + `<div class="tbl"><table><tr><th>Khách</th><th>Mã KH</th><th>Đơn vị đăng ký</th><th>Gửi lúc</th><th>Hạn hoàn tất</th><th>Tiến độ</th><th>Trạng thái</th><th>Thao tác</th></tr>
-    ${S.dels.map(x => { const st = delState(x); return `<tr class="click${x.status === 'xong' ? ' dim' : ''}" data-go="V6/${x.id}"><td>${esc(x.name)}</td><td>${esc(x.code)}</td><td><span class="tag">${esc(x.bl)}</span></td><td>${esc(x.at)}</td>
-      <td>${esc(x.due)}${x.status === 'dang' ? ` <span class="small muted">· ${dayLeft(x.due)}</span>` : ''}</td><td>${delProgress(x)}</td><td><span class="tag ${st[0]}">${st[1]}</span></td>
-      <td><button class="lk" data-go="V6/${x.id}">${x.status === 'xong' ? 'Xem' : 'Xử lý'}</button></td></tr>`; }).join('')}</table></div>
-    <p class="small muted mt16">Tên khách hiện tới khi hoàn tất; sau đó chỉ còn mã KH và dấu vết hoá đơn.</p>`;
-}
-function delReview(id) {
-  const x = S.dels.find(y => y.id === id) || S.dels[0], steps = delSteps(x), over = holdOver(x), ready = over && steps.filter(s => s.k !== 'sms').every(s => s.done);
-  let h = `${crumb('Yêu cầu từ khách', ['Xoá tài khoản, rút đồng ý', 'V5'], x.code)}
-  ${pageHead(`Xoá tài khoản ${x.status === 'xong' ? esc(x.code) : esc(x.name)}`, `${esc(x.code)} · đăng ký tại ${esc(x.bl)} · gửi lúc ${esc(x.at)} · khách còn huỷ được đến ${esc(x.hold)} · hạn hoàn tất ${esc(x.due)}${x.status === 'dang' ? ' (' + dayLeft(x.due) + ')' : ''}`)}`;
-  if (x.status === 'xong') h += `<div class="al i form-w"><b>Đã hoàn tất</b>${esc(x.by)} · ${esc(x.doneAt)}. Đã gửi tin Zalo báo khách. Thông tin cá nhân đã xoá; còn ${x.invs} dấu vết hoá đơn để chặn tích lại.</div>`;
-  h += `<div class="grid g4" style="margin-bottom:16px">
-      <div class="st"><div class="t">Điểm sẽ huỷ</div><div class="v">${num(x.avail)}</div><div class="s">${x.neg ? 'Số dư đang âm, không còn điểm dùng được' : 'Điểm khả dụng, khách được báo trước khi gửi yêu cầu'}</div></div>
-      <div class="st"><div class="t">Voucher sẽ huỷ</div><div class="v">${x.vouchers}</div><div class="s">Voucher còn hạn trong Ví, đang giữ</div></div>
-      <div class="st ${x.neg ? 'warn' : ''}"><div class="t">Số dư âm được xoá nợ</div><div class="v">${x.neg ? '−' + num(x.neg) + ' điểm' : '0 điểm'}</div><div class="s">Không trừ vào tiền của khách</div></div>
-      <div class="st"><div class="t">Hoá đơn giữ dấu vết</div><div class="v">${x.invs}</div><div class="s">Không chứa thông tin cá nhân</div></div></div>
-    <div class="card"><h3>Các bước</h3>
-    ${steps.map((s, i) => `<div class="row" style="border-top:${i ? '1px solid var(--border)' : '0'};padding:12px 0;align-items:flex-start">
-      <span class="chk${s.done ? ' on' : ''}" ${!s.auto && x.status === 'dang' && over ? `data-act="delStep" data-id="${x.id}" data-k="${s.k}"` : 'style="cursor:default;opacity:.75"'}></span>
-      <div class="sp"><div style="font-weight:500">${i + 1}. ${esc(s.t)}</div><div class="small muted">${esc(s.s)}</div></div>
-      ${s.badge ? `<span class="tag ${s.badge[0]}">${s.badge[1]}</span>` : s.auto ? '<span class="tag">Tự động</span>' : '<span class="tag b">GPCN HO xác nhận</span>'}</div>`).join('')}
-    </div>`;
-  if (x.status === 'dang') h += `<div class="row mt16"><span class="sp hint">${over ? (ready ? 'Đủ bước để hoàn tất.' : 'Đánh dấu các bước GPCN HO xác nhận trước khi hoàn tất.') : `Nút xác nhận mở từ ${esc(x.hold)}, khi hết 14 ngày khách còn huỷ được. Trước đó khách chưa mất điểm, voucher hay thông tin nào.`}</span><button class="btn btn-o" data-go="V5">Để sau</button><button class="btn btn-p" data-act="delDone" data-id="${x.id}" ${ready ? '' : 'disabled'}>${over ? 'Xác nhận hoàn tất' : `Xác nhận xoá (mở từ ${esc(x.hold)})`}</button></div>`;
-  else h += `<div class="mt16"><button class="btn btn-o" data-go="V5">Về danh sách</button></div>`;
-  return h;
-}
-def('V5', {flow:'f6', name:'Yêu cầu xoá tài khoản và rút đồng ý', roleHint:'GPCN HO', role:'gpcn', nav:'xoa', allow:() => isGpcn(), render:delQueue});
-def('V6', {flow:'f6', name:'Xử lý một yêu cầu xoá tài khoản', roleHint:'GPCN HO · Vũ Hoàng P còn huỷ được; Phùng Gia Z chờ xác nhận', role:'gpcn', nav:'xoa', allow:() => isGpcn(), render:p => delReview(p || 'dr2')});
-
-/* ---- V7, V7b tra cứu hỗ trợ khách (vai Hỗ trợ) ---- */
-const SUP_REF = {name:'Nguyễn Thu Hà', dob:'12/04/1992', inv:'HD-KL-88415 · Kite Láng Hạ · 04/11 · 85.000 đ'};
-function supScreen() {
-  const u = S.sup, found = digits(u.q) === '0912345678';
-  const ok = k => fold(u[k]) === fold(SUP_REF[k]);
-  const allOk = ok('name') && ok('dob') && ok('inv');
-  const fld = (k, label) => `<div class="fld${ok(k) ? '' : ' err'}"><label class="row" style="gap:8px;display:flex">${label}<span class="sp"></span>${ok(k) ? '<span class="tag g">Khớp hồ sơ</span>' : '<span class="tag r">Không khớp</span>'}</label><input class="inp" data-in="sup" data-k="${k}" value="${esc(u[k])}"></div>`;
-  const main = `${crumb('Yêu cầu từ khách', 'Tra cứu hỗ trợ')}
-    ${pageHead('Tra cứu hỗ trợ khách', 'Dành cho đội vận hành, vai Hỗ trợ. Mọi lượt tra và thao tác được ghi vào Lịch sử thao tác.')}
-    <div class="row" style="margin-bottom:16px"><input class="inp" data-in="supQ" value="${esc(u.q)}" placeholder="Nhập SĐT hoặc mã KH"><button class="btn btn-p" data-act="supFind">Tra cứu</button></div>
-    ${!found ? memEmpty('Không tìm thấy khách', 'Không có tài khoản thành viên nào với số hoặc mã này. Kiểm tra lại số khách đọc.') : `
-    <div class="card"><h3>Nguyễn Thu Hà · KH-000812</h3><dl class="dl" style="grid-template-columns:220px 1fr">
-      <dt>Thành viên Membership</dt><dd>Từ 22/10/2026 · đăng ký bằng SĐT</dd><dt>Điểm dùng được</dt><dd>12.400</dd><dt>Điểm chờ đối soát</dt><dd>1.700</dd>
-      <dt>Thiết bị đăng nhập gần nhất</dt><dd>iPhone · 06/11 08:10</dd><dt>Trạng thái tài khoản</dt><dd>${S.supLocked ? '<span class="tag r">Đã khoá khẩn</span>' : '<span class="tag g">Đang hoạt động</span>'}</dd></dl></div>
-    <div class="card"><h3>Yêu cầu của khách</h3><div class="tbl"><table><tr><th>Yêu cầu</th><th>Gửi lúc</th><th>Trạng thái</th><th>Thao tác</th></tr>
-      <tr><td><b style="font-weight:500">Báo thiếu điểm</b><div class="small muted">HD-KL-88415 · Kite Láng Hạ</div></td><td>04/11 15:02</td><td><span class="tag o">Chờ Kite xử lý</span></td><td><button class="lk" data-act="supFwd" data-n="Kite">Chuyển</button></td></tr></table></div></div>
-    <div class="card"><h3>Thao tác qua hotline</h3><div class="row" style="flex-wrap:wrap">
-      <button class="btn btn-p" data-act="supOpen">Đổi số khi khách mất số cũ</button><button class="btn btn-o" data-act="supAct" data-n="Đăng xuất mọi thiết bị">Đăng xuất mọi thiết bị</button>
-      <button class="btn btn-o" data-act="supAct" data-n="Ghi rút đồng ý">Ghi rút đồng ý</button><button class="btn btn-o" style="color:var(--error);border-color:var(--error)" data-act="supAct" data-n="Khoá khẩn">Khoá khẩn</button></div>
-      <p class="small muted mb0 mt16">Khách gọi hotline báo mất máy: Khoá khẩn và Đăng xuất mọi thiết bị. Khách mất truy cập số cũ: xác minh rồi đổi số. Khách không muốn nhận ưu đãi nữa: Ghi rút đồng ý, có hiệu lực ngay, khách nhận thông báo trên app.</p></div>`}`;
-  if (!found || !u.open) return main;
-  const panel = `<div class="panel"><h3>Đổi số điện thoại<span class="sp"></span><button class="lk" data-act="supClose">Đóng</button></h3>
-    <p class="muted mt0">Khách mất truy cập số cũ 0912 345 678. Hỏi khách từng thông tin, so với hồ sơ.</p>
-    ${fld('name', 'Họ tên khách nói')}${fld('dob', 'Ngày sinh')}${fld('inv', 'Hoá đơn gần nhất')}
-    <div class="fld"><label>SĐT mới *</label><input class="inp" data-in="sup" data-k="phone" value="${esc(u.phone)}"></div>
-    ${allOk ? '<div class="al i mb0"><b>Đủ 3 thông tin khớp.</b>Sau khi đổi, Membership đổi số và khoá điểm 48 giờ; CRM Hub cập nhật SĐT trên hồ sơ, ghi lịch sử.</div>'
-      : '<div class="al e mb0"><b>Thông tin xác minh không khớp nên không đổi số.</b>Ghi kết quả hỗ trợ và báo khách; lượt xác minh này được ghi lịch sử.</div>'}
-    <div class="ft"><button class="btn btn-o" data-act="supClose">Huỷ</button>${allOk ? '' : '<button class="btn btn-o" data-act="supLogFail">Ghi kết quả hỗ trợ</button>'}<button class="btn btn-p" data-act="supChange" ${allOk && digits(u.phone).length === 10 ? '' : 'disabled'}>Xác nhận đổi số</button></div></div>`;
-  return `<div class="side-split"><div>${main}</div>${panel}</div>`;
-}
-const SUP_DEF = () => ({q:'0912 345 678', dob:'12/04/1992', name:'Nguyễn Thu Hà', inv:'HD-KL-88415 · Kite Láng Hạ · 04/11 · 85.000 đ', phone:'0988 123 456', open:true});
-
-/* ---- V9 hàng Cần xử lý hoá đơn và điểm ---- */
-const v9Unit = () => isGpcn() ? (S.v9unit || 'Tiktak') : 'Kite';
-def('V9', {flow:'f6', name:'Hàng Cần xử lý hoá đơn và điểm', roleHint:'Manager đơn vị · GPCN HO', role:'gpcn', nav:'cxl', tbUnit:() => isGpcn() ? v9Unit() : null, units:['Tất cả đơn vị', 'Kite', 'Tiktak'],
-  onUnit:v => { S.v9unit = v; }, allow:() => mgrUp(),
-  render() {
-    const u = v9Unit(), rows = S.v9.filter(r => !r.done && (u === 'Tất cả đơn vị' || r.unit === u));
-    return `${crumb('Yêu cầu từ khách', 'Cần xử lý')}
-    ${pageHead('Hàng Cần xử lý', 'Dòng điểm không tìm thấy hoá đơn, lệch lớn, hoá đơn lỗi, lệch đối soát hai chiều. Manager xử lý trong 3 ngày làm việc; quá 14 ngày tự huỷ và báo khách.')}
-    <div class="grid g3" style="margin-bottom:16px">
-      <div class="kpi"><div class="k-l">Đang chờ</div><div class="k-v">${u === 'Tiktak' ? 17 : u === 'Kite' ? 3 : 20}</div></div>
-      <div class="kpi bad"><div class="k-l">Sắp quá hạn</div><div class="k-v" style="color:var(--error-ink)">${u === 'Tiktak' ? 4 : u === 'Kite' ? 0 : 4}</div></div>
-      <div class="kpi"><div class="k-l">Tự huỷ tuần này</div><div class="k-v">${u === 'Kite' ? 0 : 1}</div></div></div>
-    <div class="tbl"><table><tr><th>Việc</th><th>Điểm bán</th><th>Gợi ý, lý do</th><th>Hạn</th><th></th></tr>
-      ${rows.map(r => `<tr><td><b style="font-weight:600">${r.kind}</b><div class="small muted">${r.det}</div></td><td>${r.shop}</td><td>${r.hint}${r.hintSub ? `<div class="small muted">${r.hintSub}</div>` : ''}</td><td><span class="tag ${r.due[0]}">${r.due[1]}</span></td>
-        <td class="act">${r.act === 'Gán / Huỷ' ? `<button class="lk" data-act="v9Do" data-id="${r.id}" data-v="gan">Gán</button> / <button class="lk" data-act="v9Do" data-id="${r.id}" data-v="huy">Huỷ</button>` : r.act === 'Sửa' ? `<button class="lk" data-go="A9">Sửa</button>` : `<button class="lk" data-act="v9Do" data-id="${r.id}" data-v="xem">Xem</button>`}</td></tr>`).join('') || '<tr><td colspan="5" class="muted" style="text-align:center;padding:28px">Không còn việc cần xử lý.</td></tr>'}
-    </table></div>
-    <p class="small muted mt16">Bảng hiện một phần việc đang chờ (minh hoạ).</p>`;
   }
 });
 
@@ -1976,7 +1762,7 @@ def('D3', {flow:'f0', name:'Giao điểm bán và quầy cho nhân viên', roleH
 /* ma trận của vai trò đang chọn: Xem, Thêm, Sửa, Gỡ, Duyệt, Xuất file (1 bật, 0 tắt, - không áp) */
 const D4_MATRIX = {
   'CRM Hub': [['Khách hàng: tìm, hồ sơ', '111--0'], ['Xem SĐT, email đầy đủ', '0-----'], ['Nạp dữ liệu khách', '11----'], ['Duyệt cặp nghi trùng trong đơn vị', '1---1-'], ['Duyệt cặp giữa hai đơn vị', '0---0-'], ['Tách hồ sơ', '--0---'],
-    ['Yêu cầu từ khách (báo thiếu điểm)', '1-1-1-'], ['Hoá đơn hằng ngày và hàng Cần xử lý', '100---'], ['Thành viên app: xem, sửa, khoá', '100---'], ['Xoá tài khoản thành viên', '0---0-'], ['Quản trị: người dùng, vai trò, đơn vị, điểm bán', '0000--']],
+    ['Hoá đơn hằng ngày', '100---'], ['Thành viên app: xem, sửa, khoá', '100---'], ['Quản trị: người dùng, vai trò, đơn vị, điểm bán', '0000--']],
   'Re-MKT': [['Campaign của đơn vị', '1000--'], ['Báo cáo Re-MKT', '1----0']],
   'Trang nhân viên quầy': [['Tích điểm, dùng điểm tại quầy', '00----']]
 };
@@ -2004,7 +1790,7 @@ def('D4', {flow:'f0', name:'Vai trò và quyền', roleHint:'GPCN HO (danh mục
         </div>
         <div class="row mt16"><span class="sp small muted">${rd.n} người đang giữ vai trò · đổi quyền có hiệu lực từ thao tác kế tiếp, ghi lịch sử</span>${gp ? `<button class="btn btn-o" disabled>Ngừng vai trò</button><button class="btn btn-o" data-act="mtxReset">Huỷ</button><button class="btn btn-p" data-act="roleSave">Lưu vai trò</button>` : ''}</div>
       </div>
-      ${sel === 'Trưởng nhóm CSKH Kite' ? `<div class="panel mt16"><h3>Lịch sử thay đổi</h3><p class="small mb8">20/10/2026 10:20 · GPCN HO · Tạo vai trò, sao chép từ Staff, thêm duyệt cặp và xử lý yêu cầu từ khách</p><p class="small mb0">20/10/2026 10:24 · GPCN HO · Cho phép Manager đơn vị gán vai trò này</p></div>` : ''}</div>
+      ${sel === 'Trưởng nhóm CSKH Kite' ? `<div class="panel mt16"><h3>Lịch sử thay đổi</h3><p class="small mb8">20/10/2026 10:20 · GPCN HO · Tạo vai trò, sao chép từ Staff, thêm duyệt cặp</p><p class="small mb0">20/10/2026 10:24 · GPCN HO · Cho phép Manager đơn vị gán vai trò này</p></div>` : ''}</div>
     </div>`;
   }
 });
@@ -2077,7 +1863,7 @@ def('N1', {flow:'f0', name:'Ngưỡng nguy cơ rời bỏ', roleHint:'GPCN HO', 
 const A9_ROWS = [
   {d:'06/11', shop:'Kite Láng Hạ', u:'Kite', via:'File iPOS · Manager Kite nạp', at:'07/11 07:52', n:'1.284 hoá đơn', st:'du', note:'Đã đối soát T+1, điểm dùng được từ 12:00 07/11'},
   {d:'06/11', shop:'Kite Tràng Thi', u:'Kite', via:'File iPOS · Manager Kite nạp', at:'07/11 08:05', n:'902 hoá đơn', st:'du', note:'Đã đối soát T+1'},
-  {d:'06/11', shop:'Kite Nguyễn Du', u:'Kite', via:'File iPOS · Manager Kite nạp', at:'07/11 08:11', n:'640 hoá đơn', sub:'12 dòng lỗi', st:'mot', note:'628 dòng hợp lệ đã đối soát; 12 dòng vào Hoá đơn cần sửa, điểm gắn dòng lỗi chờ tiếp'},
+  {d:'06/11', shop:'Kite Nguyễn Du', u:'Kite', via:'File iPOS · Manager Kite nạp', at:'07/11 08:11', n:'640 hoá đơn', sub:'12 dòng lỗi', st:'mot', note:'628 dòng hợp lệ đã đối soát; 12 dòng lỗi chờ Kite sửa và nạp lại, điểm gắn dòng lỗi chờ tiếp'},
   {d:'06/11', shop:'Kite Hồ Gươm', u:'Kite', via:'File iPOS · Manager Kite nạp', at:'07/11 08:46', n:'1.050 dòng', st:'kiem', note:'—'},
   {d:'06/11', shop:'Tiktak Mỹ Đình', u:'Tiktak', via:'File · Manager Tiktak nạp', at:'07/11 08:40', n:'214 dòng', sub:'sai cột số tiền trước VAT', st:'ca', note:'Chờ Manager Tiktak nạp lại; điểm của lô chờ tiếp'},
   {d:'06/11', shop:'Tiktak 3 Tràng Tiền', u:'Tiktak', via:'File · Manager Tiktak nạp', at:'Chưa nhận', atSub:'quá 9:00', n:'—', st:'chua', note:'Đã báo Manager Tiktak và GPCN HO lúc 09:00'},
@@ -2091,7 +1877,7 @@ def('A9', {flow:'f1', name:'Lô hoá đơn hằng ngày theo điểm bán', role
     const cnt = st => all.filter(r => r.st === st && (gp || r.u === 'Kite')).length;
     return `${crumb('Nạp dữ liệu', 'Hoá đơn hằng ngày')}
     ${pageHead('Lô hoá đơn hằng ngày', 'Mỗi lô là hoá đơn ngày D của một điểm bán. Đơn vị nạp file hoá đơn của từng điểm bán trước 9:00 sáng hôm sau, kể cả cuối tuần: Kite xuất file từ iPOS, Tiktak xuất từ hệ thống Tiktak. Membership đối soát T+1 các dòng hợp lệ.', `<button class="btn btn-o" data-act="a9Tpl">Tải mẫu file</button><button class="btn btn-p" data-act="a9Up">Nạp file hoá đơn</button>`)}
-    ${gp && all.some(r => r.shop === 'Tiktak 3 Tràng Tiền' && r.st === 'chua') ? '<div class="al e"><b>Tiktak 3 Tràng Tiền chưa có file hoá đơn ngày 06/11 lúc 9:00.</b>Đã báo Manager Tiktak và GPCN HO. Dòng điểm không tìm thấy hoá đơn vào hàng Cần xử lý.</div>' : ''}
+    ${gp && all.some(r => r.shop === 'Tiktak 3 Tràng Tiền' && r.st === 'chua') ? '<div class="al e"><b>Tiktak 3 Tràng Tiền chưa có file hoá đơn ngày 06/11 lúc 9:00.</b>Đã báo Manager Tiktak và GPCN HO. Điểm chờ không khớp hoá đơn quá 14 ngày tự huỷ và báo khách.</div>' : ''}
     <div class="grid g5" style="margin-bottom:16px">
       <div class="kpi ok"><div class="k-l">Đã đủ</div><div class="k-v">${cnt('du')}</div><div class="k-s">lô ngày 06/11</div></div>
       <div class="kpi info"><div class="k-l">Đang kiểm</div><div class="k-v">${cnt('kiem')}</div></div>
@@ -2101,10 +1887,10 @@ def('A9', {flow:'f1', name:'Lô hoá đơn hằng ngày theo điểm bán', role
     <div class="filters"><select class="inp" style="width:300px"><option>Ngày hoá đơn: 06/11/2026 và lô gửi lại</option></select>${gp ? '<select class="inp"><option>Mọi đơn vị</option><option>Kite</option><option>Tiktak</option></select>' : ''}
       <select class="inp" data-in="a9st"><option value="all">Mọi trạng thái</option>${Object.entries(A9_ST).map(([k, v]) => `<option value="${k}"${S.a9filter === k ? ' selected' : ''}>${v[1]}</option>`).join('')}</select></div>
     <div class="tbl"><table><tr><th>Ngày</th><th>Điểm bán</th><th>Cách gửi</th><th>Nhận lúc</th><th>Số dòng</th><th>Trạng thái</th><th>Đối soát và xử lý</th></tr>
-      ${rows.map(r => `<tr><td>${r.d}</td><td><b style="font-weight:600">${r.shop}</b><div class="small muted">${r.u}</div></td><td>${r.via}</td><td>${r.at}${r.atSub ? `<div class="small muted">${r.atSub}</div>` : ''}</td><td>${r.n}${r.sub ? `<div class="small muted">${r.sub}</div>` : ''}</td><td><span class="tag ${A9_ST[r.st][0]}">${A9_ST[r.st][1]}</span></td><td>${r.st === 'mot' ? `${r.note} <button class="lk" data-go="V9">Mở Cần xử lý</button>` : r.note}</td></tr>`).join('') || '<tr><td colspan="7" class="muted" style="text-align:center;padding:24px">Không có lô khớp bộ lọc.</td></tr>'}
+      ${rows.map(r => `<tr><td>${r.d}</td><td><b style="font-weight:600">${r.shop}</b><div class="small muted">${r.u}</div></td><td>${r.via}</td><td>${r.at}${r.atSub ? `<div class="small muted">${r.atSub}</div>` : ''}</td><td>${r.n}${r.sub ? `<div class="small muted">${r.sub}</div>` : ''}</td><td><span class="tag ${A9_ST[r.st][0]}">${A9_ST[r.st][1]}</span></td><td>${r.note}</td></tr>`).join('') || '<tr><td colspan="7" class="muted" style="text-align:center;padding:24px">Không có lô khớp bộ lọc.</td></tr>'}
     </table></div>
     <div class="card mt16"><h3>Vòng trạng thái của một lô</h3><div class="grid g6">
-      ${[['chua', 'Chưa nhận lô. Quá 9:00 thì báo Manager đơn vị và GPCN HO.'], ['kiem', 'Kiểm từng dòng theo đơn vị, điểm bán, số hoá đơn, ngày.'], ['du', 'Mọi dòng hợp lệ; Membership đối soát T+1.'], ['mot', 'Dòng hợp lệ đối soát ngay; dòng lỗi vào Hoá đơn cần sửa, điểm gắn dòng lỗi chờ tiếp, không tự huỷ.'], ['ca', 'Không dòng nào hợp lệ; đơn vị gửi lại lô.'], ['thay', 'Lô cũ khi đơn vị gửi lại cùng ngày; ghi đè theo số hoá đơn.']].map(x => `<div class="bl-card" style="margin:0"><span class="tag ${A9_ST[x[0]][0]}">${A9_ST[x[0]][1]}</span><p class="small muted mb0 mt8">${x[1]}</p></div>`).join('')}
+      ${[['chua', 'Chưa nhận lô. Quá 9:00 thì báo Manager đơn vị và GPCN HO.'], ['kiem', 'Kiểm từng dòng theo đơn vị, điểm bán, số hoá đơn, ngày.'], ['du', 'Mọi dòng hợp lệ; Membership đối soát T+1.'], ['mot', 'Dòng hợp lệ đối soát ngay; dòng lỗi đơn vị sửa và nạp lại. Điểm gắn dòng lỗi chờ tiếp; quá 14 ngày không khớp hoá đơn thì tự huỷ, báo khách.'], ['ca', 'Không dòng nào hợp lệ; đơn vị gửi lại lô.'], ['thay', 'Lô cũ khi đơn vị gửi lại cùng ngày; ghi đè theo số hoá đơn.']].map(x => `<div class="bl-card" style="margin:0"><span class="tag ${A9_ST[x[0]][0]}">${A9_ST[x[0]][1]}</span><p class="small muted mb0 mt8">${x[1]}</p></div>`).join('')}
     </div></div>`;
   },
   overlay() { return a9Drawer(); }
@@ -2208,7 +1994,7 @@ const MEMS0 = [
   {id:'m1', cid:'c1', name:'Nguyễn Văn A', phone:'0901 234 001', dob:'14/10/1990', since:'05/09/2026', at:'Kite Nguyễn Du', last:'28/10/2026 08:15', pts:46800, pend:4500, dev:'iPhone · iOS 18', opens:24, st:'act'},
   {id:'m2', cid:'c2', name:'Trần Thị B', phone:'0902 318 115', dob:'03/02/1995', since:'03/10/2026', at:'Kite Láng Hạ', last:'20/10/2026 19:02', pts:3600, pend:0, dev:'Android 14', opens:6, st:'act'},
   {id:'m3', cid:'c3', name:'Lê Văn C', phone:'0903 456 220', dob:'21/10/1988', since:'26/10/2026', at:'Kite Tràng Thi', last:'27/10/2026 07:48', pts:1200, pend:0, dev:'Android 13', opens:3, st:'act'},
-  {id:'m4', cid:'c6', name:'Võ Thị F', phone:'0906 780 553', dob:'30/12/1998', since:'22/10/2026', at:'Kite Hồ Gươm', last:'22/10/2026 10:31', pts:0, pend:0, dev:'iPhone · iOS 17', opens:1, st:'act'},
+  {id:'m4', cid:'c6', name:'Võ Thị F', phone:'0906 780 553', dob:'30/12/1998', since:'22/10/2026', at:'Kite Hồ Gươm', last:'22/10/2026 10:31', pts:0, pend:0, dev:'iPhone · iOS 17', opens:1, st:'lock'},
   {id:'m5', name:'Nguyễn Thu Hà', phone:'0912 345 678', dob:'12/04/1992', since:'14/03/2026', at:'Kite Láng Hạ', last:'28/10/2026 09:41', pts:12400, pend:1700, dev:'iPhone · iOS 18', opens:19, st:'act', cons:true, cross:true, off:2},
   {id:'m6', name:'Đặng Mai Phương', phone:'0987 220 415', dob:'08/08/1997', since:'02/06/2026', at:'Tiktak Mỹ Đình', last:'26/10/2026 14:20', pts:8900, pend:0, dev:'Android 14', opens:11, st:'act', cons:true, cross:false, off:1},
   {id:'m7', name:'Lê Hoàng Yến', phone:'0936 118 207', dob:'19/05/1993', since:'11/04/2026', at:'Kite Tràng Thi', last:'12/08/2026 18:05', pts:5200, pend:0, dev:'Android 12', opens:0, st:'idle', cons:true, cross:true, off:1},
@@ -2266,7 +2052,7 @@ function memBody() {
   const rows = memRows();
   if (!rows.length) return `<div class="empty"><div class="ic">${ic('search', 22)}</div><b>Không có thành viên khớp</b><p>Thử tìm bằng tên khác hoặc SĐT đầy đủ.</p></div>`;
   return `<div class="tbl"><table><tr><th>Thành viên</th><th>SĐT</th><th>Đăng ký</th><th>Mở app gần nhất</th><th class="num">Điểm dùng được</th><th>Máy</th><th>Trạng thái</th></tr>
-    ${rows.map(m => `<tr class="click" data-go="T3/${m.id}"><td>${esc(m.name)}</td><td>${esc(memPh(m.phone))}</td><td>${esc(m.since)}<div class="small muted">${esc(m.at)}</div></td><td>${esc(m.last)}</td><td class="num">${num(m.pts)}</td><td>${esc(m.dev)}</td><td><span class="tag ${MEM_ST[m.st][0]}">${MEM_ST[m.st][1]}</span></td></tr>`).join('')}
+    ${rows.map(m => `<tr class="click" data-go="T3/${m.id}"><td>${esc(m.name)}</td><td>${esc(memPh(m.phone))}</td><td>${esc(m.since)}<div class="small muted">${esc(m.at)}</div></td><td>${esc(m.last)}</td><td class="num">${num(m.pts)}</td><td>${esc(m.dev)}</td><td>${memDel(m) ? delTag(memDel(m)) : `<span class="tag ${MEM_ST[m.st][0]}">${MEM_ST[m.st][1]}</span>`}</td></tr>`).join('')}
   </table></div><div class="tbl-foot">Trang 1 / 720 · 9 thành viên mỗi trang (minh hoạ)</div>`;
 }
 def('T2', {flow:'f7', name:'Danh sách thành viên app', roleHint:'Manager đơn vị · GPCN HO', role:'manager', nav:'tv2', allow:() => mgrUp(),
@@ -2287,7 +2073,7 @@ const T3_HIST = {
   m1: [['28/10/2026', 'Tích điểm · hoá đơn K-2810-0412', 'Kite Nguyễn Du', 4500, 'Chờ đối soát, dùng được từ 12:00 29/10'],
        ['25/10/2026', 'Dùng điểm · trừ tiền tại quầy', 'Kite Láng Hạ', -10000, ''],
        ['09/10/2026', 'Tích điểm · hoá đơn TT-MD-0915', 'Tiktak Mỹ Đình', 18600, ''],
-       ['02/10/2026', 'Báo thiếu điểm đã duyệt · hoá đơn K-0110-0087', 'Kite Nguyễn Du', 1700, ''],
+       ['02/10/2026', 'Tích điểm · hoá đơn K-0110-0087', 'Kite Nguyễn Du', 1700, ''],
        ['05/09 – 30/09/2026', 'Tích điểm từ 14 hoá đơn', 'Kite Nguyễn Du', 36500, '']]
 };
 function memHist(m) {
@@ -2307,13 +2093,13 @@ function memInfo(m) {
 def('T3', {flow:'f7', name:'Chi tiết thành viên app', roleHint:'Manager đơn vị · GPCN HO', role:'manager', nav:'tv2', allow:() => mgrUp(),
   tbUnit:() => isGpcn() ? 'Tất cả đơn vị' : null, units:['Tất cả đơn vị'],
   render(p) {
-    const m = memById(p), x = memInfo(m), hist = memHist(m), lock = m.st === 'lock';
-    const acts = `${m.cid ? `<button class="btn btn-o" data-go="I1/${m.cid}">Mở hồ sơ KH</button>` : ''}<button class="btn btn-o" data-act="memEdit">Sửa thông tin</button>${lock ? '<button class="btn btn-o" data-act="memLock">Mở khoá</button>' : '<button class="btn btn-o" style="color:var(--error);border-color:var(--error)" data-act="memLock">Khoá tài khoản</button>'}`;
+    const m = memById(p), x = memInfo(m), hist = memHist(m), lock = m.st === 'lock', del = memDel(m);
+    const acts = `${m.cid ? `<button class="btn btn-o" data-go="I1/${m.cid}">Mở hồ sơ KH</button>` : ''}<button class="btn btn-o" data-act="memEdit">Sửa thông tin</button>${del ? '' : lock ? '<button class="btn btn-o" data-act="memLock">Mở khoá</button>' : '<button class="btn btn-o" style="color:var(--error);border-color:var(--error)" data-act="memLock">Khoá tài khoản</button>'}`;
     return `${crumb('Thành viên app', ['Danh sách thành viên', 'T2'], m.name)}
     <div class="pf-head"><span class="pf-av">${esc(m.name.split(' ').slice(-2).map(w => w[0]).join(''))}</span>
-      <div class="sp"><h1>${esc(m.name)}</h1><div class="pf-tags"><span class="tag ${MEM_ST[m.st][0]}">${MEM_ST[m.st][1]}</span> <span class="small muted">· ${esc(m.phone)} · đăng ký ${esc(m.since)} tại ${esc(m.at)}</span></div></div>
+      <div class="sp"><h1>${esc(m.name)}</h1><div class="pf-tags">${del ? delTag(del) : `<span class="tag ${MEM_ST[m.st][0]}">${MEM_ST[m.st][1]}</span>`} <span class="small muted">· ${esc(m.phone)} · đăng ký ${esc(m.since)} tại ${esc(m.at)}</span></div></div>
       <div class="ph-a">${acts}</div></div>
-    ${lock ? `<div class="al e"><b>Tài khoản đang khoá từ ${esc(m.lockAt)} · ${esc(m.lockBy)}</b>Lý do: ${esc(m.why)}. Khách không dùng được điểm và ưu đãi cho tới khi mở khoá; điểm giữ nguyên.</div>` : ''}
+    ${del ? `<div class="al w"><b>Khách đã xoá tài khoản trong app lúc ${esc(del.at)}</b>Tài khoản khoá ngay; hệ thống tự xoá ngày ${esc(del.until)}. Không cần xử lý.</div>` : lock ? `<div class="al e"><b>Tài khoản đang khoá từ ${esc(m.lockAt)} · ${esc(m.lockBy)}</b>Lý do: ${esc(m.why)}. Khách không dùng được điểm và ưu đãi cho tới khi mở khoá; điểm giữ nguyên.</div>` : ''}
     <div class="grid g4" style="margin-bottom:16px">
       <div class="st ok"><div class="t">Điểm dùng được</div><div class="v">${num(m.pts)}</div><div class="s">1 điểm = 1 đ, dùng ở Kite và Tiktak</div></div>
       <div class="st info"><div class="t">Điểm chờ đối soát</div><div class="v">${num(m.pend)}</div><div class="s">${m.pend ? 'Dùng được từ 12:00 hôm sau' : 'Không có điểm đang chờ'}</div></div>
@@ -2557,31 +2343,6 @@ const ACT = {
 
   /* luồng 4 */
 
-  /* luồng 5 · yêu cầu từ app Membership */
-  vTab(el) { S.vtab[el.dataset.k] = el.dataset.v; render(); },
-  msApprove(el) {
-    const x = S.misses.find(y => y.id === el.dataset.id), pts = msPts(x);
-    x.status = 'cong'; x.pts = pts; x.by = ROLES[S.role].name; x.doneAt = nowStr();
-    const c = x.cust ? S.customers[x.cust] : null;
-    if (c && c.mem) { c.mem.pend += pts; c.mem.pendAt = '12:00, 29/10/2026'; }
-    addLog('Cộng điểm báo thiếu', `${x.name} · hoá đơn ${x.inv}`, num(pts), [['Số tiền theo dữ liệu ' + x.bl, money(x.found.amt)], ['Điểm cộng', `+${num(pts)} · chờ đối soát`]]);
-    toast(`Đã cộng +${num(pts)} điểm chờ đối soát. Khách nhận kết quả trong app.`); go('V3');
-  },
-  msReject(el) {
-    const x = S.misses.find(y => y.id === el.dataset.id), why = S.msDraft.reason;
-    if (!why) { toast('Chọn lý do từ chối trước.', 'e'); return; }
-    x.status = 'tuchoi'; x.reason = why; x.by = ROLES[S.role].name; x.doneAt = nowStr();
-    addLog('Từ chối báo thiếu điểm', `${x.name} · hoá đơn ${x.inv}`, null, [['Lý do gửi khách', why]]);
-    toast('Đã từ chối. Khách nhận lý do trong app.'); go('V3');
-  },
-  delStep(el) { const x = S.dels.find(y => y.id === el.dataset.id); x.steps[el.dataset.k] = !x.steps[el.dataset.k]; render(); },
-  delDone(el) {
-    const x = S.dels.find(y => y.id === el.dataset.id);
-    x.status = 'xong'; x.steps.sms = true; x.by = ROLES[S.role].name; x.doneAt = nowStr();
-    addLog('Hoàn tất xoá tài khoản', `${x.code} · yêu cầu từ khách`, null, [['Điểm đã xoá', num(x.avail)], ['Voucher đã huỷ', x.vouchers], ['Trừ vào tiền hoàn', money(x.neg)], ['Hoá đơn giữ dấu vết', x.invs]]);
-    toast('Đã hoàn tất. Hệ thống gửi tin Zalo báo khách.'); go('V5');
-  },
-
   /* người dùng, vai trò, thiết lập */
   closePerm() { S.perm.open = false; go('D1'); },
   roleDrop(el) { S.perm.roles.splice(+el.dataset.i, 1); render(); },
@@ -2598,7 +2359,6 @@ const ACT = {
   },
   logOptOut(el) {
     const c = S.customers[el.dataset.id]; c.mem.consent = {on:false, at:nowStr().slice(0, 10)};
-    S.consents.unshift({name:c.name, cust:c.id, bl:'Kite', at:nowStr(), via:'Ghi tại CRM Hub theo yêu cầu của khách'});
     addLog('Ghi rút đồng ý', `Hồ sơ ${c.name}`, null, [['Hiệu lực', 'Ngay, khách nhận thông báo trên app']]);
     toast('Đã ghi rút đồng ý nhận ưu đãi. Có hiệu lực ngay.'); render();
   },
@@ -2660,19 +2420,6 @@ const ACT = {
   crAdd() { S.crossReviewers.push({name:S.crPick, email:fold(S.crPick).replace(/ /g, '.') + '@vng.vn', unit:'Phòng GPCN', pair:'Kite – Tiktak', from:nowStr().slice(0, 10)}); addLog('Chỉ định người duyệt cặp giữa hai đơn vị', S.crPick, null, [['Vai trò', 'Duyệt cặp giữa hai đơn vị']]); toast(`Đã chỉ định ${S.crPick}.`); S.crPick = ''; render(); },
   a9Tpl() { toast('Đã tải mẫu file hoá đơn.', 'i'); },
   c3tab(el) { S.c3tab = el.dataset.v; render(); },
-  supFind() { S.sup.open = false; addLog('Tra cứu hỗ trợ', `SĐT ${S.sup.q}`, null, []); render(); },
-  supOpen() { S.sup.open = true; render(); },
-  supClose() { S.sup.open = false; render(); },
-  supAct(el) { const n = el.dataset.n; if (n === 'Khoá khẩn') S.supLocked = true; addLog(n, 'Nguyễn Thu Hà · KH-000812', null, [['Qua', 'Hotline']]); toast(`Đã ${n.charAt(0).toLowerCase() + n.slice(1)}. Ghi vào Lịch sử thao tác.`); render(); },
-  supFwd(el) { toast(`Đã chuyển yêu cầu cho ${el.dataset.n}.`, 'i'); },
-  supChange() { addLog('Đổi số điện thoại', 'Nguyễn Thu Hà · KH-000812', null, [['SĐT mới', S.sup.phone], ['Xác minh', 'Đủ 3 thông tin khớp']]); S.sup.open = false; toast('Đã đổi số. Membership khoá điểm 48 giờ; CRM Hub cập nhật SĐT trên hồ sơ.'); render(); },
-  supLogFail() { addLog('Ghi kết quả hỗ trợ', 'Nguyễn Thu Hà · KH-000812', null, [['Kết quả', 'Xác minh không khớp, không đổi số']]); S.sup.open = false; toast('Đã ghi kết quả hỗ trợ; báo khách không đổi được số.', 'i'); render(); },
-  v9Do(el) {
-    const r = S.v9.find(x => x.id === el.dataset.id), v = el.dataset.v;
-    if (v === 'xem') { toast(`${r.kind}: ${r.det}.`, 'i'); return; }
-    r.done = true; addLog(v === 'gan' ? 'Gán hoá đơn cho dòng điểm' : 'Huỷ dòng điểm', r.det, null, [['Điểm bán', r.shop]]);
-    toast(v === 'gan' ? 'Đã gán hoá đơn gợi ý; điểm vào đối soát.' : 'Đã huỷ dòng điểm và báo khách.'); render();
-  },
   logSel(el) { S.logSel = +el.dataset.i; patch('#log-body', logBody()); },
   login() { go(S.role === 'staff' ? 'G1' : 'H1'); },
   thrReset() { S.thrDraft = clone(S.thr); render(); },
@@ -2813,13 +2560,10 @@ const IN = {
   lockUnit(el) { S.lockDraft.unit = el.value; render(); },
   lockF(el, ev) { S.lockDraft[el.dataset.k] = el.value; if (ev === 'change') render(); },
   crPick(el) { S.crPick = el.value; render(); },
-  sup(el, ev) { S.sup[el.dataset.k] = el.value; if (ev === 'change') render(); },
-  supQ(el) { S.sup.q = el.value; },
   a9st(el) { S.a9filter = el.value; render(); },
   impPeriod(el) { S.impPeriod = el.value; render(); },
   logPeriod(el) { S.logPeriod = el.value; render(); },
   txRange(el) { S.txRange = el.value; render(); },
-  msReason(el) { S.msDraft.reason = el.value; render(); },
   thr(el, ev) { if (ev !== 'change') return; S.thrDraft[el.dataset.bl][+el.dataset.i] = Math.max(1, parseInt(el.value, 10) || 1); render(); },
   h2lv(el) { S.h2lv = el.value; render(); },
   l4lv(el) { S.l4lv = el.value; render(); },
@@ -2846,7 +2590,6 @@ const FRESH = {
   I4() { S.split = {rec:1, keep:{}}; },
   I6() { S.ed = null; },
   B1() { S.impPeriod = 'all'; }, F() { S.logPeriod = 'all'; },
-  V3() { S.vtab.v3 = 'cho'; }, V4() { S.msDraft = {reason:''}; }, V5() { S.vtab.v5 = 'xoa'; },
   N1() { S.thrDraft = null; }, H2() { S.h2lv = 'all'; }, L4() { S.l4lv = 'all'; },
   T1() { S.memTab = 'all'; }, T2() { S.memTab = 'all'; S.memQ = ''; S.segDlg = null; }, T3() { S.memEd = null; S.memLk = null; }, T4() { S.brDraft = null; }
 };
