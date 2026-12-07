@@ -803,6 +803,7 @@ function seedHistory() {
     { kind: 'earn', bl: 'kite', title: 'Kite Coffee · Cà phê latte', short: 'Kite · Cà phê latte', when: '10/10 · 08:12', delta: 900 },
     { kind: 'redeem', title: 'Đổi ưu đãi · Cà phê miễn phí', short: 'Đổi · Cà phê miễn phí', when: '08/10 · 15:20', delta: -20000 },
     { kind: 'claw', title: 'Thu hồi điểm', note: '20.000 điểm đã được trừ do giao dịch ngày 05/10/2026 bị hoàn.', delta: -20000 },
+    { kind: 'link', bl: 'kite', title: 'Chuyển điểm Kite cũ (iPOS CRM)', short: 'Chuyển điểm Kite cũ', when: '01/10 · 07:00', delta: 18200, note: '1.820 điểm cũ quy đổi' },
     { kind: 'expire', title: 'Điểm hết hạn', note: 'Điểm tích tháng 09/2025, hết hạn 30/09/2026', delta: -30000 }
   ];
 }
@@ -810,7 +811,8 @@ function seedNotifs() {
   return [
     { t: '+1.200 điểm tại Kite Coffee, chờ đối soát.', when: 'Hôm nay · 09:05', ic: 'coins', go: 'M4' },
     { t: 'Voucher Bánh ngọt miễn phí còn 3 ngày nữa hết hạn.', when: 'Hôm qua · 09:00', ic: 'ticket', go: 'WALLET' },
-    { t: '20.000 điểm đã được trừ do giao dịch ngày 05/10/2026 bị hoàn.', when: '06/10 · 10:20', ic: 'undo', go: 'M4' }
+    { t: '20.000 điểm đã được trừ do giao dịch ngày 05/10/2026 bị hoàn.', when: '06/10 · 10:20', ic: 'undo', go: 'M4' },
+    { t: 'Điểm Kite cũ đã chuyển sang VNG 360: 1.820 điểm cũ thành 18.200 điểm, dùng được ngay.', when: '01/10 · 07:00', ic: 'coins', go: 'M34' }
   ];
 }
 const PLACE = 'Kite Coffee · Nguyễn Trãi';
@@ -893,7 +895,7 @@ function seedState() {
     pin: { set: false, fails: 0, lockUntil: 0, buf: '', err: '', stage: 'enter', first: '', after: null },   /* mã PIN làm ở Ver 2 */
     links: { kite: 'linked', tiktak: 'none' },
     linkFails: { kite: 0, tiktak: 0 }, linkLock: { kite: 0, tiktak: 0 },
-    link: { bl: 'tiktak', way: 'code', val: '', otpSent: false, otp: '', err: '', pts: 8600 },
+    link: { bl: 'tiktak', way: 'phone', val: '', otpSent: false, otp: '', err: '', pts: 8600 },
     consent: { terms: true, promo: true, cross: true, at: '08/03/2026 · 10:12', ver: '1.0' },
     offers: OFFERS.map(o => Object.assign({}, o)), redeemed: [],
     vouchers: seedVouchers(), history: seedHistory(), notifs: seedNotifs(), unread: 1,
@@ -915,7 +917,7 @@ function seedState() {
     del: { ack: false, sent: false }, merge: null,
     refer: { used: 2 },
     verifyReqs: [],
-    migrated: false, neg: null, unlink: null,   /* M34 chuyển điểm iPOS CRM, M4b số dư âm, M24b liên kết bị gỡ */
+    migrated: true, neg: null, unlink: null,   /* M34 chuyển điểm iPOS CRM, M4b số dư âm, M24b liên kết bị gỡ */
     pos: seedPos(), qw: seedQw(),
     shown: null,
     mode: 'kh', cur: { kh: 'M1', nv: 'Q1' }, stack: { kh: [], nv: [] }, focus: 'kh', notesDev: null,
@@ -983,7 +985,7 @@ const FLOWS = [
   { id: 'redeem', name: 'Hành trình 3 · Đổi điểm và dùng voucher' },
   { id: 'gift', name: 'Nhận ưu đãi từ campaign (pop-up quà, tab Ưu đãi)' },
   { id: 'brand', name: 'Thương hiệu VNGroup' },
-  { id: 'acct', name: 'Tài khoản, nối lịch sử ở đơn vị khác, cài đặt, hỗ trợ' }
+  { id: 'acct', name: 'Tài khoản, nối lịch sử mua cũ, cài đặt, hỗ trợ' }
 ];
 
 /* ================= Khối giao diện dùng chung ================= */
@@ -1535,7 +1537,7 @@ function w1pBody(s, mode) {   /* mode: '' nhập số · 'b' số chưa đúng �
   const bad = mode === 'b', taken = mode === 'c', ok = isVnMobile(s.reg.phone);
   const body = regTop() + '<div class="pad" style="margin-top:12px">' + regHero('Đăng ký 1 phút, nhận ngay voucher') + stepBar('Bước 1 trên 3 · Số điện thoại', 1) +
     '<div class="blk"><div class="fl" style="font-size:16px">Số điện thoại của bạn</div><label class="phonebox' + (bad ? ' err' : '') + '"><span class="cc">+84</span><input inputmode="tel" autocomplete="tel" aria-label="Số điện thoại" data-model="reg.phone" value="' + esc(localPhone(s.reg.phone)) + '"' + (taken ? ' readonly' : '') + '></label>' +
-    (bad ? '<div class="ferr" style="margin-top:8px">Số điện thoại chưa đúng. Nhập số di động Việt Nam gồm 10 số.</div>' : '<div class="xs mut" style="margin-top:8px">Mã OTP 6 số gửi qua Zalo của số này; không dùng Zalo thì nhận qua SMS.</div>') +
+    (bad ? '<div class="ferr" style="margin-top:8px">Số điện thoại chưa đúng. Nhập số di động Việt Nam gồm 10 số.</div>' : '<div class="xs mut" style="margin-top:8px">Mã OTP 6 số gửi qua Zalo của số này.</div>') +
     (taken ? '<div class="alertbox" style="margin-top:12px">' + ic('info', 18) + '<span>Số này đã là thành viên VNG. Voucher chào mừng chỉ nhận một lần cho mỗi số; đăng nhập để dùng điểm và ưu đãi.</span></div>' : '') + '</div>' +
     (taken ? '' : '<div style="margin-top:14px">' + regTiles() + '</div>') + '</div>';
   const bottom = taken
@@ -1595,15 +1597,13 @@ A['otp-ok'] = (a, dev) => {
 A['otp-resend'] = (a, dev) => {
   const r = resendInfo(); if (r.locked || r.left > 0) return;
   st.reg.sends.push(Date.now()); st.reg.resendAt = Date.now() + 45000; st.reg.otp = ''; st.login.otp = ''; st.login.err = '';
-  toast('Đã gửi lại mã OTP', dev);
+  toast('Đã gửi lại mã OTP qua Zalo', dev);
   if (st.cur[dev] === 'W7') { rr(dev); return; }
   go(resendInfo().locked ? 'W2d' : 'W2-SĐT', { noStack: true, replace: true, flow: true });
 };
 A['demo-otp-skip'] = () => { st.reg.resendAt = 0; rrIf(['W2-SĐT', 'W2b', 'W2c', 'W2d', 'W7']); };
 A['demo-otp-unlock'] = () => { st.reg.sends = []; st.reg.resendAt = 0; if (st.cur.kh === 'W2d') go('W2-SĐT', { noStack: true, replace: true, flow: true }); else rrIf(['W2-SĐT', 'W2b', 'W2c', 'W7']); };
-/* Mã OTP gửi qua Zalo; khách không dùng Zalo thì nhận qua SMS */
-const smsLine = () => '<div class="hint" style="margin-top:8px;color:var(--m-brand)">' + ic('phone', 16) + '<button class="lnk" style="font-weight:500" data-act="otp-sms">Không dùng Zalo? Nhận mã qua SMS</button></div>';
-A['otp-sms'] = (a, dev) => toast('Đã gửi mã OTP qua SMS', dev, { icon: 'phone', sub: 'Đến số ' + (st.cur[dev] === 'W7' ? st.login.phone : fmtPhone(st.reg.phone)) + '. Mã có hạn 5 phút.' });
+/* Mã OTP chỉ gửi qua Zalo */
 function w2pBody(s, mode) {   /* mode: '' · 'b' mã sai · 'c' mã hết hạn · 'd' gửi lại quá 3 lần */
   const r = s.reg, err = mode === 'b' ? 'Mã OTP không đúng. Vui lòng thử lại.' : mode === 'c' ? 'Mã OTP đã hết hạn. Vui lòng bấm Gửi lại.' : '';
   return {
@@ -1611,7 +1611,6 @@ function w2pBody(s, mode) {   /* mode: '' · 'b' mã sai · 'c' mã hết hạn 
       '<div class="h2" style="font-size:24px">Nhập mã 6 số</div><div class="sm mut" style="margin:4px 0 14px">Đã gửi qua Zalo đến ' + esc(fmtPhone(r.phone)) + ' · <button class="mut sm" data-go="W1-SĐT">Đổi số</button></div>' +
       otpCells(r.otp, mode === 'b') +
       (err ? '<div class="ferr" style="margin-top:12px;font-size:14px;font-weight:600">' + err + '</div>' : '') + resendLine() +
-      smsLine() +
       '<div class="band ok" style="margin-top:14px;padding:8px 12px;font-weight:600">' + ic('gift', 18, 'ic') + '<span>Voucher giảm 10% đang chờ ở bước cuối.</span></div>' +
       '<button class="btn' + (mode === 'd' ? ' dis' : '') + '" style="margin-top:16px" data-act="otp-ok"' + (mode === 'd' ? ' disabled' : '') + '>Xác nhận</button></div>',
     bottom: kbd(), bottomCls: 'kbd'
@@ -1716,7 +1715,7 @@ def('W9', {
     const v = s.verify || { otp: '', err: '' };
     return {
       body: hd('Xác minh số điện thoại', { wb: true }) + '<div class="pad"><div style="display:flex;gap:12px;align-items:center;margin:6px 0 16px"><span class="ico-c p" style="width:48px;height:48px">' + ic('shield', 22) + '</span><div class="sm">Lần đầu dùng voucher, điểm, ưu đãi chéo hoặc nối lịch sử, bạn xác minh số một lần bằng mã OTP, xong quay lại việc đang làm.</div></div>' +
-        '<div class="h2" style="font-size:24px">Nhập mã 6 số</div><div class="sm mut" style="margin:4px 0 14px">Đã gửi đến ' + esc(s.user.phone) + '</div>' + otpCells(v.otp, !!v.err) +
+        '<div class="h2" style="font-size:24px">Nhập mã 6 số</div><div class="sm mut" style="margin:4px 0 14px">Đã gửi qua Zalo đến ' + esc(s.user.phone) + '</div>' + otpCells(v.otp, !!v.err) +
         (v.err ? '<div class="ferr" style="margin-top:12px;font-size:14px;font-weight:600">' + esc(v.err) + '</div>' : '') + resendLine() +
         '<button class="btn" style="margin-top:16px" data-act="w9-ok">Xác nhận</button></div>',
       bottom: kbd(), bottomCls: 'kbd'
@@ -1791,7 +1790,7 @@ def('W7', {
   render: s => hd('Nhập mã OTP') + '<div class="pad"><div style="font-size:17px;margin:4px 0 18px">Đã gửi mã 6 số qua Zalo đến ' + esc(s.login.phone) + '.</div>' +
     '<label class="otpwrap" aria-label="Nhập mã OTP 6 số"><div data-calc="loginotp">' + cells(s.login.otp, { err: !!s.login.err }) + '</div><input inputmode="numeric" autocomplete="one-time-code" maxlength="6" data-model="login.otp" data-fmt="digits" value="' + esc(s.login.otp) + '"></label>' +
     (s.login.err ? '<div class="ferr" style="margin-top:10px;font-size:14px;font-weight:600">' + esc(s.login.err) + '</div>' : '') +
-    '<div style="margin-top:14px">' + resendLine() + smsLine() + '</div>' +
+    '<div style="margin-top:14px">' + resendLine() + '</div>' +
     '<button class="btn' + (s.login.otp.length === 6 ? '' : ' dis') + '" style="margin-top:16px" data-act="w7-ok" data-en="lotp6"' + (s.login.otp.length === 6 ? '' : ' disabled') + '>Đăng nhập</button>' +
     '<p class="sm mut" style="margin-top:14px">Mã có hạn 5 phút. Nhập sai hoặc hết hạn thì nhập lại hoặc bấm Gửi lại.</p></div>'});
 def('W8', {
@@ -1863,7 +1862,7 @@ def('M2', {
       '<div class="pad stack">' + tierCard() +
       '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="b" style="font-size:17px">Hoàn thiện để tích đủ điểm</span><span class="b" style="color:var(--m-action)">' + n + '/3 việc</span></div><div class="prog" style="margin:10px 0 4px"><i style="width:' + Math.round(n / 3 * 100) + '%"></i></div>' +
       task(done[0], 'cal', 'Nhập ngày sinh', 'Nhận ưu đãi sinh nhật từ Kite, Tiktak', 'data-go="M26"') + task(done[1], 'coffee', 'Liên kết Kite', 'Tự liên kết theo số điện thoại đăng ký', 'data-act="open-link" data-arg="kite"') +
-      task(done[2], 'laptop', 'Liên kết Tiktak', 'Bằng số, email hoặc mã booking', 'data-act="open-link" data-arg="tiktak"') + '</div>' +
+      task(done[2], 'laptop', 'Liên kết Tiktak', 'Bằng số điện thoại hoặc email khác', 'data-act="open-link" data-arg="tiktak"') + '</div>' +
       '<div class="note">' + ic('clock', 16) + '<span>Điểm vừa tích dùng được từ 12 giờ trưa hôm sau.</span></div></div>' +
       '<div class="sec-t"><span class="h3">Cách tích điểm</span><button class="lnk sm" data-go="M50">Thương hiệu VNGroup</button></div><div class="pad" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px">' +
       rate('kite', '2%', 'phần trả bằng tiền, trước VAT', 'Đọc số điện thoại khi thanh toán') + rate('tiktak', '3% · 1%', 'dịch vụ lẻ · gói tháng', 'Cọc, thu hộ không tính') + '</div>' +
@@ -1883,7 +1882,7 @@ def('M3', {
   dev: 'kh', flow: 'home', fig: '79:19229 (và 274:17665)', name: 'Mã thành viên (đọc số điện thoại khi thanh toán)', bg: '#fff',
   enter: s => { s.shown = { type: 'member' }; },
   render: s => hd('Mã thành viên', { close: true }) + '<div class="pad" style="text-align:center">' +
-    '<div class="b" style="font-size:22px;margin-top:4px">' + esc(s.user.name) + '</div><div style="margin:8px 0 18px"><span class="pill ' + cardCls() + '">' + BARS + ' Thành viên</span></div>' +
+    '<div class="b" style="font-size:22px;margin-top:4px">' + esc(s.user.name) + '</div><div style="height:18px"></div>' +
     '<div style="display:flex;justify-content:center"><div class="qrtier ' + cardCls() + '">' + qrSvg(strHash(s.user.code), 220) + '</div></div>' +
     '<div style="margin-top:16px;font-size:30px;font-weight:700;letter-spacing:.04em">' + esc(s.user.phone) + '</div>' +
     '<div class="lnk" style="margin-top:12px;font-size:24px;font-weight:700">Đọc số này cho thu ngân</div><p class="mut" style="margin:6px 0 18px;font-size:16px">Thu ngân tìm bạn bằng số điện thoại, nhập số tiền và số hoá đơn. Điểm ở trạng thái chờ, tự cộng khi cửa hàng nạp hoá đơn ngày hôm sau.</p>' +
@@ -1951,7 +1950,7 @@ def('M34', {
   render: s => {
     const n = KITE_OLD.pts * KITE_OLD.rate;
     return hd('Điểm Kite cũ', { close: true }) + '<div class="pad" style="text-align:center;padding-top:12px"><div class="ico-c" style="width:76px;height:76px;margin:0 auto 14px">' + ic('coffee', 34) + '</div><div class="h2">Điểm Kite cũ đã chuyển sang VNG 360</div><p class="mut">Từ nay mua tại Kite Coffee tích điểm VNG 360, dùng được ở cả Kite và Tiktak.</p></div>' +
-      '<div class="pad stack"><div class="tbl"><div class="kv"><div class="k">Điểm Kite cũ</div><div class="v">' + fmtN(KITE_OLD.pts) + ' điểm</div><div class="k">Quy đổi thành</div><div class="v" style="color:var(--m-action);font-weight:600">+' + fmtN(n) + ' điểm VNG 360</div><div class="k">Hạng cũ</div><div class="v">' + KITE_OLD.card + ' · hạng cũ không chuyển sang VNG 360</div><div class="k">Voucher Kite cũ</div><div class="v">' + KITE_OLD.vouchers + ' voucher, vẫn dùng tại quầy Kite đến hết hạn</div></div></div>' +
+      '<div class="pad stack"><div class="tbl"><div class="kv"><div class="k">Điểm Kite cũ</div><div class="v">' + fmtN(KITE_OLD.pts) + ' điểm</div><div class="k">Quy đổi thành</div><div class="v" style="color:var(--m-action);font-weight:600">+' + fmtN(n) + ' điểm VNG 360</div><div class="k">Voucher Kite cũ</div><div class="v">' + KITE_OLD.vouchers + ' voucher, vẫn dùng tại quầy Kite đến hết hạn</div></div></div>' +
       '<div class="band info">' + ic('info', 20, 'ic') + '<span>Điểm quy đổi dùng được ngay, hết hạn cuối tháng thứ 12 tính từ tháng chuyển sang (' + dmy(monthEnd(12)) + ') như mọi điểm khác.</span></div>' +
       '<button class="btn" data-go="M4">Xem lịch sử điểm</button><button class="btn sec" data-go="HOME">Về trang chủ</button></div>';
   }});
@@ -2096,9 +2095,9 @@ function offerCard(o) {
   const lack = o.pts - avail(), soon = lack > 0 && lack <= (st.pending || 0);
   let foot;
   if (o.stock <= 0) foot = '<div class="xs mut b" style="margin-top:6px">Hết suất</div>';
-  else if (lack > 0) foot = '<div class="prog" style="margin:8px 0 6px"><i style="width:' + Math.min(100, Math.round(avail() / o.pts * 100)) + '%"></i></div><div class="xs b">' + (soon ? 'Đủ điểm từ 12:00 mai' : 'Thiếu ' + fmtN(lack) + ' điểm') + '</div>';
+  else if (lack > 0) foot = '<div class="prog" style="margin:8px 0 6px"><i style="width:' + Math.min(100, Math.round(avail() / o.pts * 100)) + '%"></i></div><div class="xs b">' + (soon ? 'Đủ điểm từ 12:00 mai' : 'Thiếu ' + fmtN(lack) + ' điểm') + '</div><div class="xs mut" style="margin-top:4px">Còn ' + o.stock + ' suất</div>';
   else foot = '<div style="margin-top:6px"><span class="pill act">Đổi được</span></div><div class="xs mut" style="margin-top:4px">Còn ' + o.stock + ' suất</div>';
-  return '<button class="ocard' + (lack > 0 || o.stock <= 0 ? ' lack' : '') + '" data-act="open-offer" data-arg="' + o.id + '"><div style="position:relative">' + art(o.bl, 112, 42) + blBadge(o.bl) + '</div><div class="ob"><div class="bl">' + esc(o.blLine) + '</div><div class="ot" style="font-size:17px">' + esc(o.title) + '</div><div class="op" style="color:var(--m-ink);font-size:17px;margin-top:8px">' + fmtN(o.pts) + ' điểm</div>' + foot + '</div></button>';
+  return '<button class="ocard' + (lack > 0 || o.stock <= 0 ? ' lack' : '') + '" data-act="open-offer" data-arg="' + o.id + '"><div style="position:relative">' + art(o.bl, 112, 42) + blBadge(o.bl) + '</div><div class="ob"><div class="bl">' + esc(o.blLine) + '</div><div class="ot" style="font-size:17px">' + esc(o.title) + '</div><div class="op" style="color:var(--m-ink);font-size:17px;margin-top:8px">' + fmtN(o.pts) + ' điểm</div><div class="xs mut">Hạn dùng 30 ngày</div>' + foot + '</div></button>';
 }
 def('M5', {
   dev: 'kh', flow: 'redeem', fig: '79:19546', name: 'Danh mục đổi điểm', tab: 'offers',
@@ -2429,7 +2428,7 @@ def('PA-B4', {
 const LINK_CODE = { kite: { label: 'Mã thẻ KH Kite', ok: 'KITE-1357', ph: 'Ví dụ KITE-1357' }, tiktak: { label: 'Mã booking Tiktak', ok: 'TK-2048', ph: 'Ví dụ TK-2048' } };
 const linkLocked = bl => st.linkLock[bl] && Date.now() < st.linkLock[bl];
 A['open-link'] = bl => {
-  const run = () => { st.link = Object.assign(st.link, { bl, way: 'code', val: '', otpSent: false, otp: '', err: '' }); go(st.links[bl] === 'pending' ? 'M25' : 'M23'); };
+  const run = () => { st.link = Object.assign(st.link, { bl, way: 'phone', val: '', otpSent: false, otp: '', err: '' }); go(st.links[bl] === 'pending' ? 'M25' : 'M23'); };
   if (needPhoneOtp(run)) return;   /* số chưa xác minh thì xác minh OTP trước khi nối lịch sử (W9) */
   run();
 };
@@ -2438,7 +2437,7 @@ function linkFail(dev) {
   const bl = st.link.bl;
   st.linkFails[bl] = (st.linkFails[bl] || 0) + 1;
   if (st.linkFails[bl] >= 5) { st.linkLock[bl] = Date.now() + 3600000; st.linkFails[bl] = 0; st.link.err = ''; }
-  else st.link.err = 'Chưa tìm thấy thông tin khớp. Bạn có thể thử cách khác hoặc gửi yêu cầu xác minh.';
+  else st.link.err = 'Chưa tìm thấy thông tin khớp. Bạn có thể thử số hoặc email khác, hoặc gửi yêu cầu xác minh.';
   rr(dev);
 }
 function linkOk() {
@@ -2482,35 +2481,34 @@ def('M21', {
     const nLinked = ['kite', 'tiktak'].filter(b => s.links[b] === 'linked').length;
     const row = (icn, t, sub, go, extra = '', cls = '') => '<button class="row ' + cls + '" ' + go + '><span class="ico-c' + (cls ? ' r' : ' p') + '" style="width:36px;height:36px">' + ic(icn, 18) + '</span><div class="tx"><div class="t1">' + t + '</div>' + (sub ? '<div class="t2">' + sub + '</div>' : '') + '</div>' + extra + ic('chev', 18) + '</button>';
     return '<div class="pad" style="padding-bottom:10px"><span class="h2" style="font-size:26px">Tài khoản</span></div><div class="pad stack">' +
-      '<div class="card" style="display:flex;gap:14px;align-items:center"><span class="ico-c p" style="width:56px;height:56px;font-weight:700;font-size:18px">' + esc(s.user.initials) + '</span><div style="flex:1"><div class="b" style="font-size:18px">' + esc(s.user.name) + '</div><div class="sm mut">' + esc(s.user.phone) + '</div><div style="margin-top:6px"><span class="pill ' + cardCls() + '">' + BARS + ' Thành viên</span></div></div></div>' +
-      '<div class="list">' + row('gift', 'Ưu đãi của tôi', 'Voucher đã nhận, ưu đãi đang chờ nhận', 'data-go="PA-B4"') + row('store', 'Thương hiệu VNGroup', 'Kite Coffee, Tiktak', 'data-go="M50"') + row('link', 'Liên kết Biz Line', nLinked + '/2 đã liên kết', 'data-go="M22"') + row('receipt', 'Tự nhận điểm', 'Quên đọc số điện thoại? Nhập số hoá đơn', 'data-go="M46"') + row('history', 'Lịch sử điểm', '', 'data-go="M4"') + row('alert', 'Báo thiếu điểm', '', 'data-go="M20"') + row('phone', 'Liên hệ hỗ trợ', '', 'data-go="M38"') + '</div>' +
+      '<div class="card" style="display:flex;gap:14px;align-items:center"><span class="ico-c p" style="width:56px;height:56px;font-weight:700;font-size:18px">' + esc(s.user.initials) + '</span><div style="flex:1"><div class="b" style="font-size:18px">' + esc(s.user.name) + '</div><div class="sm mut">' + esc(s.user.phone) + '</div></div></div>' +
+      '<div class="list">' + row('gift', 'Ưu đãi của tôi', 'Voucher đã nhận, ưu đãi đang chờ nhận', 'data-go="PA-B4"') + row('store', 'Thương hiệu VNGroup', 'Kite Coffee, Tiktak', 'data-go="M50"') + row('link', 'Nối lịch sử mua cũ', nLinked + '/2 đã liên kết', 'data-go="M22"') + row('receipt', 'Tự nhận điểm', 'Quên đọc số điện thoại? Nhập số hoá đơn', 'data-go="M46"') + row('history', 'Lịch sử điểm', '', 'data-go="M4"') + row('alert', 'Báo thiếu điểm', '', 'data-go="M20"') + row('phone', 'Liên hệ hỗ trợ', '', 'data-go="M38"') + '</div>' +
       '<div class="sm mut" style="margin:6px 4px 0">Cài đặt</div><div class="list">' + row('user', 'Thông tin cá nhân', '', 'data-go="M26"') + row('bell', 'Đồng ý và thông báo', s.consent.promo ? 'Đang nhận gợi ý và ưu đãi' : 'Đã tắt nhận gợi ý và ưu đãi', 'data-go="M27"') + row('shield', 'Bảo mật', 'Đổi số, đăng xuất mọi thiết bị', 'data-go="M47"') + row('users', 'Gộp tài khoản', '', 'data-go="M48"') + '</div>' +
       '<div class="list">' + row('trash', '<span style="color:var(--m-error)">Xoá tài khoản</span>', '', 'data-go="' + (s.del.sent ? 'M30b' : 'M30') + '"', '', 'danger') + row('logout', 'Đăng xuất', '', 'data-act="logout"') + '</div></div>';
   }});
 A.logout = () => { st.stack.kh = []; st.login.phone = st.user.phone; go('W6', { noStack: true }); };
 
 def('M22', {
-  dev: 'kh', flow: 'acct', fig: '377:46122', name: 'Liên kết Biz Line',
+  dev: 'kh', flow: 'acct', fig: '377:46122', name: 'Nối lịch sử mua cũ',
   render: s => {
-    const sub = { kite: 'Tự liên kết theo số điện thoại đăng ký', tiktak: 'Bằng số, email hoặc mã booking' };
+    const sub = { kite: 'Tự liên kết theo số điện thoại đăng ký', tiktak: 'Bằng số điện thoại hoặc email khác' };
     const r = bl => { const x = s.links[bl], lk = linkLocked(bl);
       const st2 = x === 'linked' ? '<span class="pill ok">Đã liên kết</span>' : x === 'pending' ? '<button class="pill warn" data-act="open-link" data-arg="' + bl + '">Chờ xác minh</button>' : lk ? '<span class="pill err">Tạm khoá</span>' : '<button class="btn sm" data-act="open-link" data-arg="' + bl + '">Liên kết</button>';
       return '<div class="row"><span class="ico-c">' + blIco(bl, 20) + '</span><div class="tx"><div class="t1">' + BL[bl].full + '</div><div class="t2">' + (x === 'pending' ? 'Kết quả trong 3 ngày' : lk ? 'Thử lại sau <span data-cd="linklock" data-bl="' + bl + '"></span>' : sub[bl]) + '</div></div>' + st2 + '</div>'; };
-    return hd('Liên kết Biz Line') + '<div class="pad stack"><div class="list">' + r('kite') + r('tiktak') + '</div>' +
+    return hd('Nối lịch sử mua cũ') + '<div class="pad stack"><div class="list">' + r('kite') + r('tiktak') + '</div>' +
       '<div class="band info">' + ic('info', 20, 'ic') + '<span>Liên kết xong, lịch sử mua cũ ở đơn vị đó nối vào tài khoản của bạn; từ nay mua ở đó được tích điểm vào tài khoản này.</span></div></div>';
   }});
 def('M23', {
-  dev: 'kh', flow: 'acct', fig: '377:46228', name: 'Liên kết một Biz Line', parent: 'M22',
+  dev: 'kh', flow: 'acct', fig: '377:46228', name: 'Nối lịch sử mua cũ ở một đơn vị', parent: 'M22',
   render: s => {
     const L = s.link, bl = L.bl, b = BL[bl], lk = linkLocked(bl);
     let form;
     if (lk) form = '<div class="band err">' + ic('lock', 20, 'ic') + '<span><b>Tạm khoá liên kết ' + b.name + '</b><br>Đã nhập sai 5 lần trong một giờ. Thử lại sau <span data-cd="linklock" data-bl="' + bl + '">' + mmss(Math.ceil((s.linkLock[bl] - Date.now()) / 1000)) + '</span>.</span></div>';
-    else if (L.way === 'code') form = '<div class="card"><div class="field"><label for="m23c">' + LINK_CODE[bl].label + '</label><input id="m23c" class="inp' + (L.err ? ' err' : '') + '" data-model="link.val" value="' + esc(L.val) + '" placeholder="' + LINK_CODE[bl].ph + '"></div></div><button class="btn" data-act="link-submit">Liên kết</button>';
     else form = '<div class="card stack"><div class="field"><label for="m23p">Số điện thoại hoặc email đã dùng ở ' + b.name + '</label><input id="m23p" class="inp" data-model="link.val" value="' + esc(L.val) + '"' + (L.otpSent ? ' readonly' : '') + '></div>' +
       (L.otpSent ? '<div class="field"><label>Mã OTP gửi về ' + esc(L.val) + '</label><label class="otpwrap" aria-label="Nhập mã OTP 6 số"><div data-calc="linkotp">' + cells(L.otp, { err: !!L.err }) + '</div><input inputmode="numeric" maxlength="6" data-model="link.otp" data-fmt="digits" value="' + esc(L.otp) + '"></label></div>' : '') + '</div>' +
       '<button class="btn" data-act="link-submit">' + (L.otpSent ? 'Xác nhận' : 'Gửi mã OTP') + '</button>';
     return hd('Liên kết ' + b.name) + '<div class="pad stack"><div style="display:flex;gap:12px;align-items:center"><span class="ico-c" style="width:52px;height:52px">' + blIco(bl, 26) + '</span><div class="sm">Liên kết để nối lịch sử mua cũ ở ' + b.full + ' vào tài khoản và được tích điểm khi dùng ' + b.full + '.</div></div>' +
-      '<div class="seg"><button class="' + (L.way === 'code' ? 'on' : '') + '" data-act="link-way" data-arg="code">Bằng mã</button><button class="' + (L.way === 'phone' ? 'on' : '') + '" data-act="link-way" data-arg="phone">Số hoặc email khác</button></div>' + form +
+      form +
       (L.err ? '<div class="band err">' + ic('alert', 20, 'ic') + '<div><b>' + esc(L.err) + '</b>' + (L.err.indexOf('Chưa tìm thấy') === 0 ? '<div style="margin-top:8px"><button class="btn sm sec" data-act="link-verify">Gửi yêu cầu xác minh</button></div>' : '') + '</div></div>' : '') + '</div>';
   }});
 def('M24', {
@@ -2522,7 +2520,7 @@ def('M25', {
   dev: 'kh', flow: 'acct', fig: '377:46335', name: 'Chờ xác minh liên kết', parent: 'M22',
   render: s => { const r = s.verifyReqs.find(x => x.bl === s.link.bl) || { val: '', at: '' };
     return hd('Liên kết ' + BL[s.link.bl].name) + '<div class="pad" style="text-align:center;padding-top:20px"><div class="ico-c o" style="width:76px;height:76px;margin:0 auto 16px">' + ic('clock', 34) + '</div><div class="h2">Đang chờ xác minh</div><p class="mut">Yêu cầu liên kết đang được xử lý, bạn sẽ có kết quả trong 3 ngày.</p>' +
-      '<div class="tbl" style="text-align:left;margin-top:14px"><div class="kv"><div class="k">Biz Line</div><div class="v">' + BL[s.link.bl].full + '</div><div class="k">Thông tin đã gửi</div><div class="v">' + esc(r.val) + '</div><div class="k">Gửi lúc</div><div class="v">' + esc(r.at) + '</div></div></div>' +
+      '<div class="tbl" style="text-align:left;margin-top:14px"><div class="kv"><div class="k">Đơn vị</div><div class="v">' + BL[s.link.bl].full + '</div><div class="k">Thông tin đã gửi</div><div class="v">' + esc(r.val) + '</div><div class="k">Gửi lúc</div><div class="v">' + esc(r.at) + '</div></div></div>' +
       '<button class="btn" style="margin-top:16px" data-go="HOME">Về trang chủ</button></div>'; }});
 /* CRM Hub tách hồ sơ của khách đã là thành viên: đơn vị về "Chưa liên kết", điểm của hồ sơ bị tách thu lại như hoàn giao dịch */
 const UNLINK = { bl: 'tiktak', pts: 12400, n: 2 };
@@ -2542,7 +2540,7 @@ def('M24b', {
     const u = s.unlink || Object.assign({ at: '' }, UNLINK);
     return hd('Liên kết Tiktak', { close: true }) + '<div class="pad" style="text-align:center;padding-top:20px"><div class="ico-c o" style="width:76px;height:76px;margin:0 auto 16px">' + ic('link', 34) + '</div><div class="h2">Liên kết Tiktak đã được gỡ</div><p class="mut">Khi kiểm tra dữ liệu, nhân viên thấy hồ sơ Tiktak đã nối vào tài khoản của bạn là của một khách khác dùng chung số điện thoại. Hồ sơ đó đã được tách; Tiktak về trạng thái Chưa liên kết.</p></div>' +
       '<div class="pad stack"><div class="tbl"><div class="kv"><div class="k">Đơn vị</div><div class="v">Tiktak</div><div class="k">Trạng thái</div><div class="v">Chưa liên kết</div><div class="k">Điểm thu lại</div><div class="v">' + fmtN(-u.pts) + ' điểm · ' + u.n + ' hoá đơn</div><div class="k">Lúc</div><div class="v">' + esc(u.at) + '</div></div></div>' +
-      '<div class="band info">' + ic('info', 20, 'ic') + '<span>Điểm từ các hoá đơn khác của bạn không đổi. Nếu bạn có dùng Tiktak, liên kết lại bằng mã booking của mình.</span></div>' +
+      '<div class="band info">' + ic('info', 20, 'ic') + '<span>Điểm từ các hoá đơn khác của bạn không đổi. Nếu bạn có dùng Tiktak, liên kết lại bằng số điện thoại hoặc email bạn đã dùng ở Tiktak.</span></div>' +
       '<button class="btn" data-act="open-link" data-arg="tiktak">Liên kết lại Tiktak</button><button class="btn sec" data-go="M4">Xem lịch sử điểm</button></div>';
   }});
 A['demo-verify'] = ok => {
@@ -2558,7 +2556,8 @@ def('M26', {
     '<div class="field"><label for="m26n">Họ và tên</label><input id="m26n" class="inp" data-model="user.name" value="' + esc(s.user.name) + '"></div>' +
     '<div class="field"><label>Số điện thoại</label><div class="inp" style="display:flex;align-items:center;justify-content:space-between;background:var(--m-bg)">' + esc(s.user.phone) + ic('lock', 18) + '</div></div>' +
     '<div class="field"><label for="m26e">Email (tuỳ chọn)</label><input id="m26e" class="inp" type="email" data-model="user.email" value="' + esc(s.user.email) + '"></div>' +
-    '<div class="field"><label>Ngày sinh</label><div class="inp" style="display:flex;align-items:center;justify-content:space-between;background:var(--m-bg)">' + esc(s.user.birthday || 'Chưa nhập') + ic('lock', 18) + '</div><div class="help">Đổi ngày sinh cần liên hệ chăm sóc khách hàng.</div></div></div>' +
+    '<div class="field"><label>Ngày sinh</label><div class="inp" style="display:flex;align-items:center;justify-content:space-between;background:var(--m-bg)">' + esc(s.user.birthday || 'Chưa nhập') + ic('lock', 18) + '</div><div class="help">Đổi ngày sinh cần liên hệ chăm sóc khách hàng.</div></div>' +
+    '<div class="field"><label>Nơi đăng ký</label><div class="inp" style="display:flex;align-items:center;justify-content:space-between;background:var(--m-bg)">' + esc(STORE) + ic('lock', 18) + '</div></div></div>' +
     '<button class="btn" data-act="save-profile">Lưu thay đổi</button></div>'});
 A['consent-promo'] = (a, dev) => { st.consent.promo = !st.consent.promo; rr(dev); toast(st.consent.promo ? 'Đã bật nhận ưu đãi từ Kite Coffee' : 'Đã tắt nhận ưu đãi từ Kite Coffee', dev, { sub: st.consent.promo ? '' : 'Bạn vẫn nhận thông báo về điểm và voucher của mình.' }); };
 A['consent-cross'] = (a, dev) => { st.consent.cross = !st.consent.cross; rr(dev); toast(st.consent.cross ? 'Đã bật nhận ưu đãi từ đơn vị khác' : 'Đã tắt nhận ưu đãi từ đơn vị khác', dev, { sub: st.consent.cross ? '' : 'Ưu đãi từ Tiktak cho khách Kite, từ Kite cho khách Tiktak sẽ không gửi tới bạn.' }); };
@@ -3617,7 +3616,7 @@ const JOURNEYS = [
     ['Đọc số điện thoại tại quầy', ['M11']], ['Nhận ưu đãi', ['M11b']]] },
   { k: 'gift', n: 'Ưu đãi từ campaign · pop-up quà và tab Ưu đãi', steps: [['Pop-up quà, bấm nhận', ['PA-B1']], ['Đã lưu vào ví', ['PA-B2']], ['Hết suất lúc bấm nhận', ['PA-B3']], ['Ưu đãi chờ nhận ở tab Ưu đãi', ['PA-B4']]] },
   { k: 'brand', n: 'Thương hiệu VNGroup', steps: [['Một tab cho mỗi thương hiệu', ['M50']], ['Tất cả cửa hàng', ['M51']]] },
-  { k: 'acct', n: 'Tài khoản, liên kết, cài đặt, hỗ trợ', steps: [['Tài khoản', ['M21']], ['Nối lịch sử ở đơn vị khác', ['M22', 'M23', 'M25', 'M24', 'M24b']], ['Cài đặt', ['M26', 'M27', 'M47', 'M48']], ['Xoá tài khoản, hỗ trợ', ['M30', 'M30b', 'M38']]] }
+  { k: 'acct', n: 'Tài khoản, nối lịch sử mua cũ, cài đặt, hỗ trợ', steps: [['Tài khoản', ['M21']], ['Nối lịch sử mua cũ', ['M22', 'M23', 'M25', 'M24', 'M24b']], ['Cài đặt', ['M26', 'M27', 'M47', 'M48']], ['Xoá tài khoản, hỗ trợ', ['M30', 'M30b', 'M38']]] }
 ];
 function curJourney() {
   const id = st.cur[st.focus] || st.cur.kh, has = j => j.steps.some(x => x[1].includes(id));
