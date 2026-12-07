@@ -542,7 +542,7 @@ function initialState() {
         last:'03/10/2026', cnt:2, spend:'180.000 đ', first:'03/10/2026', risk:'Active', riskSince:'03/10/2026', owner:null,
         recs:[{bl:'Kite', name:'Trần Thị B', src:'Lần nạp Kite 25/10/2026 09:15', pts:3600}, {bl:'Tiktak', name:'Tran Thi B', src:'Lần nạp Tiktak 27/10/2026 08:40', pts:0}],
         mem:{since:'03/10/2026', at:'Kite', avail:3600, pend:0, consent:{on:false, at:'20/10/2026', cross:false},
-          links:{Kite:['ok', 'tự liên kết theo SĐT, 03/10/2026'], Tiktak:['wait', 'gửi mã booking 28/10/2026 09:40']},
+          links:{Kite:['ok', 'tự liên kết theo SĐT, 03/10/2026'], Tiktak:['ok', 'tự nối theo SĐT, 03/10/2026']},
           offers:[['Giảm 20.000 đ cho hoá đơn từ 100.000 đ', 'Kite', '15/10/2026', 'Còn hạn đến 31/10/2026']]},
         others:[{bl:'Tiktak', use:true, month:'10/2026', range:'2 – 5 triệu đ'}], notes:[]},
       c3:{id:'c3', code:'KH-000103', name:'Lê Văn C', phoneM:'0903xxx220', emailM:'—', phone:'0903 456 220', dob:'21/10/1988', email:'', type:'Cá nhân', tags:[],
@@ -590,14 +590,6 @@ function initialState() {
     /* ô chọn khoảng thời gian ở B1, F và khoảng giao dịch gần nhất ở G1 */
     impPeriod: 'all', logPeriod: 'all', txRange: 'all',
     /* yêu cầu khách gửi từ app Membership */
-    links: [
-      {id:'lk2', cust:'c4', name:'Phạm Thu D', bl:'Kite', appPhone:'093xxxx412', joined:'27/10/2026 · đăng ký tại Tiktak', kind:'Mã thẻ KH Kite', val:'KITE-0331', at:'27/10/2026 07:50', due:'30/10/2026 07:50', left:'đã nhắc', status:'cho',
-        match:{name:'Phạm Thu D', phone:'090xxxx331', card:'KITE-0331', rec:'KH-000104 · Lần nạp Kite 25/10/2026 09:15', tx12:'9 giao dịch · 1.260.000 đ (28/10/2025 đến nay)', amt:1260000}},
-      {id:'lk3', name:'Ngô Thị G', bl:'Kite', appPhone:'093xxxx207', joined:'23/10/2026 · đăng ký tại Kite', kind:'Email đã dùng ở Kite', val:'ngothig@example.com', at:'24/10/2026 08:10', due:'27/10/2026 08:10', hoDue:'29/10/2026 08:10', ho:true, status:'cho', match:null},
-      {id:'lk1', cust:'c2', name:'Trần Thị B', bl:'Tiktak', appPhone:'090xxxx115', joined:'03/10/2026 · đăng ký tại Kite', kind:'Mã booking Tiktak', val:'TK-3310', at:'28/10/2026 09:40', due:'31/10/2026 09:40', left:'còn 66 giờ', status:'cho',
-        match:{name:'Tran Thi B', phone:'090xxxx115', card:'TK-3310', rec:'Bản ghi Tiktak · Lần nạp Tiktak 27/10/2026 08:40', tx12:'2 giao dịch phòng họp · 3.400.000 đ (28/10/2025 đến nay)', amt:3400000}},
-      {id:'lk0', name:'Mạc Thị W', bl:'Kite', appPhone:'091xxxx320', joined:'25/10/2026 · đăng ký tại Kite', kind:'Mã thẻ KH Kite', val:'KITE-9012', at:'25/10/2026 19:30', due:'28/10/2026 19:30', status:'tuchoi', by:'Hoa Nguyen', doneAt:'26/10/2026 10:05', reason:'Thông tin gửi kèm không khớp bản ghi nào của Kite', match:null}
-    ],
     misses: [
       {id:'ms1', cust:'c1', name:'Nguyễn Văn A', bl:'Kite', inv:'K-2610-0457', day:'26/10/2026', claim:90000, linked:false, photo:1, note:'Quên đưa mã thành viên lúc thanh toán.', at:'27/10/2026 20:15', due:'30/10/2026', status:'cho',
         found:{at:'26/10/2026 18:42', amt:85000, shop:'Kite Láng Hạ', state:'chua'}},
@@ -621,7 +613,7 @@ function initialState() {
       {name:'Kiều Minh R', bl:'Tiktak', at:'11/10/2026 12:30', via:'gửi yêu cầu xoá rồi huỷ yêu cầu, giữ rút đồng ý'}
     ],
     vtab: {v1:'cho', v3:'cho', v5:'xoa'},
-    lkDraft: {reason:'', other:''}, msDraft: {reason:''},
+    msDraft: {reason:''},
     /* thiết lập (S1, S2, D3) */
     bls: [
       {code:'KITE', name:'Kite', type:'Cà phê', link:'Thẻ KH Kite', tool:'iPOS, trang nhân viên quầy', shops:12, on:true},
@@ -721,7 +713,7 @@ const LIST_ORDER = ['S1','S2','D1','D2','D3','D4','D5','D6','N1',
   'C1','C2','C3','K1','K2','I4',
   'G1','I1','I2','I3','I6','I7',
   'H1','H2','L4',
-  'V1','V2','V3','V4','V5','V6','V9',
+  'V3','V4','V5','V6','V9',
   'T1','T2','T3','T4',
   'M1','M2','X1','F'];
 function def(id, o) { SCREENS[id] = Object.assign({id, code:id, fig:true}, o); }
@@ -738,8 +730,7 @@ const NAV = [
     {key:'napmoi', label:'Nạp file mới', go:'A1'},
     {key:'lsnap', label:'Lịch sử nạp', go:'B1'},
     {key:'hddem', label:'Hoá đơn hằng ngày', go:'A9', show:() => mgrUp()}]},
-  {key:'yc', label:'Yêu cầu từ khách', icon:'inbox', go:'V1', show:() => canMem(), kids:[
-    {key:'xm', label:'Nối lịch sử mua cũ', go:'V1', show:() => !isSup(), note:() => memCount('links')},
+  {key:'yc', label:'Yêu cầu từ khách', icon:'inbox', go:'V3', show:() => canMem(), kids:[
     {key:'td', label:'Báo thiếu điểm', go:'V3', show:() => !isSup(), note:() => memCount('misses')},
     {key:'xoa', label:'Xoá tài khoản, rút đồng ý', go:'V5', show:() => isGpcn(), note:() => memCount('dels')},
     {key:'cxl', label:'Cần xử lý', go:'V9', show:() => mgrUp()}]},
@@ -1172,15 +1163,14 @@ function decidePairs(ids, d) {
 const PAIR_MEM = {p1:['c1', null], p2:['c2', null], p3:['c3', null], p5:[null, null]};
 function pairMemText(ref) {
   if (!ref) return 'Chưa là thành viên';
-  if (ref.startsWith('lk')) return 'Có tài khoản app, chưa liên kết Kite (đang chờ xác minh)';
   const m = S.customers[ref].mem;
   return m ? `Thành viên · từ ${m.since} · ${num(m.avail)} điểm` : 'Chưa là thành viên';
 }
 function pairMemNote(pr) {
-  const pm = PAIR_MEM[pr.id] || [null, null], isM = r => !!r && !r.startsWith('lk') && !!(S.customers[r] || {}).mem;
+  const pm = PAIR_MEM[pr.id] || [null, null], isM = r => !!r && !!(S.customers[r] || {}).mem;
   if (!pm[0] && !pm[1]) return '';
   if (isM(pm[0]) && isM(pm[1])) return `<div class="al w"><b>Cả hai hồ sơ đều có tài khoản thành viên Membership</b>Gộp hồ sơ không gộp hai tài khoản thành viên; điểm và voucher giữ riêng từng tài khoản. Báo GPCN HO xử lý cùng khách.</div>`;
-  return `<div class="al i"><b>Một hồ sơ là thành viên Membership</b>Gộp chỉ liên kết hai hồ sơ trong CRM Hub. Giao dịch của hồ sơ kia không tự cộng điểm cho tài khoản thành viên.</div>`;
+  return `<div class="al i"><b>Một hồ sơ là thành viên Membership</b>Gộp nối lịch sử mua của hồ sơ kia (mua bằng SĐT khác) vào hồ sơ thành viên; không cộng điểm cho các giao dịch cũ đó.</div>`;
 }
 def('K1', {flow:'f2', name:'So sánh cặp hồ sơ', roleHint:'Người duyệt (từ nút Mở cặp ở C1, C3)', role:'manager', nav:'hangcho',
   allow:p => canReview() && (isGpcn() || !(pairById(p || 'p1') || {}).cross),
@@ -1459,7 +1449,9 @@ def('G1', {flow:'f3', name:'Danh sách khách hàng của đơn vị (Staff)', r
 /* khối Thành viên Membership: điểm do Membership tính, CRM Hub chỉ hiện */
 const MEM_APP = 'membership.html';
 const extLink = (href, label) => `<a class="lk" href="${href}" target="_blank" rel="noopener">${esc(label)} ${ic('ext', 13)}</a>`;
-const LINK_ST = {ok:['g', 'Đã liên kết'], wait:['o', 'Chờ xác minh'], no:['', 'Chưa liên kết']};
+/* lịch sử mua cũ tự nối theo SĐT khi khách đăng ký app: [số hoá đơn trước khi đăng ký, điểm cũ Kite đã chuyển] */
+const OLD_HIST = {c1:{Kite:[12, 18200], Tiktak:[3]}, c2:{Kite:[0, 0], Tiktak:[1]}, c3:{Kite:[9, 4300]}, c6:{Kite:[0, 0]}};
+const oldHist = (c, b) => ((c.mem.links || {})[b] || [])[0] === 'no' ? null : (OLD_HIST[c.id] || {})[b] || null;
 function memCard(c) {
   const m = c.mem;
   if (!m) return `<div class="card"><h3>Thành viên Membership</h3>
@@ -1473,8 +1465,8 @@ function memCard(c) {
       <dt>Nhận ưu đãi</dt><dd>${m.consent.on ? `<span class="tag g">Đã đồng ý</span> <span class="small muted">từ ${esc(m.consent.at)}</span>${mgrUp() ? `<div><button class="lk" data-act="logOptOut" data-id="${c.id}">Ghi rút đồng ý</button></div>` : ''}` : `<span class="tag">Đã rút đồng ý</span> <span class="small muted">${esc(m.consent.at)} · không nhận ưu đãi từ campaign</span>`}</dd>
       <dt>Ưu đãi từ thương hiệu khác</dt><dd>${m.consent.on && m.consent.cross ? '<span class="tag g">Đã đồng ý</span>' : '<span class="tag">Chưa đồng ý</span>'}</dd>
     </dl>
-    <div class="sec-t" style="font-size:13px;margin:14px 0 8px">Nối lịch sử mua cũ</div>
-    ${['Kite','Tiktak'].map(b => { const l = (m.links || {})[b] || ['no', '']; const s = LINK_ST[l[0]]; return `<div class="row small" style="padding:4px 0"><span style="width:56px">${b}</span><span class="tag ${s[0]}">${s[1]}</span><span class="muted">${esc(l[1])}</span>${l[0] === 'wait' && canMem() ? `<button class="lk" data-go="V1" style="margin-left:auto">Xét yêu cầu</button>` : ''}</div>`; }).join('')}
+    <div class="sec-t" style="font-size:13px;margin:14px 0 8px">Lịch sử mua cũ</div>
+    ${['Kite','Tiktak'].map(b => { const h = oldHist(c, b); return `<div class="row small" style="padding:4px 0"><span style="width:56px">${b}</span>${h ? `<span class="tag g">Đã tự nối</span><span class="muted">khi đăng ký app ${esc(m.since)} · ${h[0] ? h[0] + ' hoá đơn ' + b : 'chưa có hoá đơn cũ'}${b === 'Kite' && h[1] ? ' · điểm cũ ' + num(h[1]) : ''}</span>` : `<span class="tag">Không có</span><span class="muted">${esc(((m.links || {})[b] || [])[1] || 'chưa mua ở ' + b + ' bằng SĐT này')}</span>`}</div>`; }).join('')}
     <div class="sec-t" style="font-size:13px;margin:14px 0 8px">Ưu đãi 90 ngày · đã nhận ${m.offers.length} · đã dùng ${used}</div>
     ${m.offers.map(o => `<div class="note" style="padding:8px 0"><div class="nh">${esc(o[1])} · nhận ${esc(o[2])}</div><p class="small">${esc(o[0])} · <span class="${o[3].startsWith('Đã dùng') ? 'muted' : ''}">${esc(o[3])}</span></p></div>`).join('')}
     <p class="hint mb0">${m.fresh ? 'Thành viên mới, chưa có giao dịch nào tích điểm. Điểm do Membership tính, CRM Hub chỉ hiện. Đơn vị khác không thấy khối này.' : 'Điểm do Membership tính, CRM Hub chỉ hiện. Đơn vị khác không thấy số điểm.'}</p></div>`;
@@ -1584,8 +1576,6 @@ function h1Todo() {
   /* cặp chờ duyệt trong Kite, đếm từ hàng chờ C1 */
   const q = S.pairs.filter(p => !p.done && !p.cancelled && !p.cross), late = q.filter(p => p.age > 7).length;
   if (q.length) out.unshift({cls:'', n:q.length, t:'Cặp hồ sơ nghi trùng chờ duyệt', s:(late ? `${late} cặp đã chờ quá 7 ngày. ` : '') + 'Quá 14 ngày cặp sẽ chuyển lên GPCN HO.', a:'Mở hàng chờ duyệt →', go:'C1'});
-  const lk = memPending('links');
-  if (lk.length) { const ov = lk.filter(x => x.left === 'đã nhắc' || x.ho).length; out.push({cls:ov ? 'w' : '', n:lk.length, t:'Yêu cầu nối lịch sử mua cũ từ app', s:ov ? `${ov} yêu cầu đã quá 24 giờ, đã nhắc Manager. Đơn vị có 72 giờ; quá hạn chuyển GPCN HO.` : 'Đơn vị có 72 giờ; quá hạn chuyển GPCN HO.', a:'Mở hàng chờ →', go:'V1'}); }
   if (ms.length) out.push({cls:'', n:ms.length, t:'Khách báo thiếu điểm', s:'Trả lời trong 3 ngày làm việc; tra hoá đơn trong dữ liệu Kite.', a:'Mở danh sách →', go:'V3'});
   return out;
 }
@@ -1656,8 +1646,8 @@ def('L4', {flow:'f4', name:'Báo cáo Nguy cơ rời bỏ', roleHint:'Manager đ
 const memScope = x => isGpcn() || x.bl === 'Kite';
 function memPending(kind) { return S[kind].filter(x => memScope(x) && (kind === 'dels' ? x.status === 'dang' : x.status === 'cho')); }
 function memCount(kind) {
-  const p = memPending(kind), ov = kind === 'links' ? p.filter(x => x.ho).length : 0;
-  return p.length ? `${p.length} chờ${ov ? ' · ' + ov + ' quá hạn' : ''}` : '';
+  const p = memPending(kind);
+  return p.length ? `${p.length} chờ` : '';
 }
 const tabBtns = (key, tabs) => `<div class="row" style="margin-bottom:16px">${tabs.map(t => `<button class="btn btn-sm ${S.vtab[key] === t[0] ? 'btn-p' : 'btn-o'}" data-act="vTab" data-k="${key}" data-v="${t[0]}">${esc(t[1])}</button>`).join('')}</div>`;
 const custLink = x => x.cust && S.customers[x.cust] ? `<button class="lk" data-go="I1/${x.cust}">${esc(x.name)}</button>` : esc(x.name);
@@ -1669,71 +1659,10 @@ const passed = s => atMs(s) <= NOW_MS;
 const memEmpty = (t, s) => `<div class="empty"><div class="ic">${ic('check', 22)}</div><b>${esc(t)}</b><p>${esc(s)}</p></div>`;
 const reasonBox = (inKey, list, cur, other, sayFn) => `<div class="fld mb0"><label>Lý do từ chối (gửi cho khách)</label>
     <select class="inp" style="max-width:560px" data-in="${inKey}"><option value="">Chọn lý do</option>${list.map(r => `<option${cur === r ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select>
-    ${other != null && cur === 'Khác' ? `<input class="inp mt8" style="max-width:560px;display:block" data-in="lkOther" placeholder="Nhập lý do" value="${esc(other)}">` : ''}
     <div class="hp">${cur ? 'Câu khách nhận trong app: “' + esc(sayFn(cur === 'Khác' ? (other || '…') : cur)) + '”' : 'Khách nhận lý do này trong app.'}</div></div>`;
 /* tỉ lệ tích trên tiền thực thu trước VAT: Kite 2%; Tiktak 3% dịch vụ lẻ (phòng họp, sự kiện, Day Pass, Half-day Pass, combo Work & Coffee) */
 const RATE = {Kite:0.02, Tiktak:0.03};
 const RATE_TXT = {Kite:'2% số tiền', Tiktak:'3% số tiền dịch vụ lẻ'};
-
-/* ---- V1, V2 xác minh liên kết ---- */
-const LK_REASONS = ['Thông tin gửi kèm không khớp bản ghi nào của Kite', 'Bản ghi đã liên kết với tài khoản thành viên khác', 'Chưa đủ căn cứ xác nhận là cùng một người', 'Khác'];
-const lkSay = r => `Chưa liên kết được: ${r.replace(/của Kite/, 'của đơn vị')}. Bạn có thể thử bằng mã thẻ KH, số điện thoại cũ, hoặc nhờ nhân viên tại quầy.`;
-const LK_DONE = {dongy:['g', 'Đã liên kết'], tuchoi:['r', 'Đã từ chối'], tutuchoi:['r', 'Tự từ chối']};
-const lkPts = x => Math.round(x.match.amt * RATE[x.bl]);
-const lkDue = x => x.ho ? `<span class="tag r">Chuyển HO</span> <span class="small muted">hạn ${esc(x.hoDue.slice(0, 5))}</span>` : `${esc(x.due.slice(0, 5))} ${esc(x.due.slice(11))} <span class="small muted">· ${esc(x.left)}</span>`;
-function linkQueue() {
-  const all = S.links.filter(memScope), tab = S.vtab.v1, nCho = all.filter(x => x.status === 'cho').length;
-  const rows = all.filter(x => tab === 'cho' ? x.status === 'cho' : x.status !== 'cho');
-  let h = `${crumb('Yêu cầu từ khách', 'Nối lịch sử mua cũ')}
-  ${pageHead('Nối lịch sử mua cũ', `Khách gửi từ app Membership khi không tự nối được lịch sử mua cũ ở ${isGpcn() ? 'đơn vị' : 'Kite'} (số điện thoại hoặc email khác). Đơn vị có 72 giờ, quá 24 giờ hệ thống nhắc Manager; quá 72 giờ chuyển GPCN HO xét thêm 48 giờ; quá nữa hệ thống tự từ chối và hướng dẫn khách gọi hotline. Không tự duyệt.`, extLink(MEM_APP + '#M25', 'Màn khách đang chờ'))}
-  ${tabBtns('v1', [['cho', `Chờ xử lý (${nCho})`], ['xong', `Đã xử lý (${all.length - nCho})`]])}`;
-  if (!rows.length) return h + memEmpty(tab === 'cho' ? 'Không có yêu cầu nào chờ xác minh' : 'Chưa xử lý yêu cầu nào', 'Yêu cầu mới từ app vào đây; khách thấy trạng thái Chờ xác minh trong app.');
-  h += `<div class="tbl"><table><tr><th>Khách (tên trong app)</th>${isGpcn() ? '<th>Đơn vị cần nối</th>' : ''}<th>Thông tin khách gửi kèm</th><th>SĐT đăng ký app</th><th>Gửi lúc</th><th>${tab === 'cho' ? 'Hạn xử lý' : 'Kết quả'}</th><th>Thao tác</th></tr>
-  ${rows.map(x => { const ro = x.ho && !isGpcn() && x.status === 'cho'; return `<tr${ro ? '' : ` class="click" data-go="V2/${x.id}"`}><td>${esc(x.name)}</td>${isGpcn() ? `<td><span class="tag">${esc(x.bl)}</span></td>` : ''}<td>${esc(x.kind)}: <b style="font-weight:500">${esc(x.val)}</b></td><td>${esc(x.appPhone)}</td><td>${esc(x.at)}</td>
-    <td>${tab === 'cho' ? lkDue(x) : `<span class="tag ${LK_DONE[x.status][0]}">${LK_DONE[x.status][1]}</span> <span class="small muted">${esc(x.by)} · ${esc(x.doneAt)}</span>`}</td>
-    <td>${ro ? '<span class="small muted">GPCN HO đang xét</span>' : `<button class="lk" data-go="V2/${x.id}">${tab === 'cho' ? 'Xét' : 'Xem'}</button>`}</td></tr>`; }).join('')}
-  </table></div>
-  <p class="small muted mt16">Khách thấy kết quả trong app ngay khi bấm Đồng ý hoặc Từ chối. Yêu cầu GPCN HO để quá 48 giờ thì hệ thống tự từ chối, chuyển sang Đã xử lý với trạng thái Tự từ chối; khách nhận hướng dẫn gọi hotline.</p>`;
-  return h;
-}
-function linkReview(id) {
-  const x = S.links.find(y => y.id === id) || S.links[0], m = x.match, d = S.lkDraft;
-  const head = crumb('Yêu cầu từ khách', ['Nối lịch sử mua cũ', 'V1'], x.name);
-  const left = `<div class="card"><h3>Khách gửi từ app</h3><dl class="dl" style="grid-template-columns:150px 1fr">
-      <dt>Tên trong app</dt><dd>${esc(x.name)}</dd><dt>SĐT đăng ký app</dt><dd>${esc(x.appPhone)}</dd><dt>Tài khoản thành viên</dt><dd>${esc(x.joined)}</dd>
-      <dt>Muốn nối lịch sử ở</dt><dd><span class="tag">${esc(x.bl)}</span></dd><dt>Gửi kèm</dt><dd>${esc(x.kind)}: <b style="font-weight:500">${esc(x.val)}</b></dd>
-      <dt>Gửi lúc</dt><dd>${esc(x.at)} · ${x.ho ? `hạn đơn vị ${esc(x.due)} · hạn GPCN HO ${esc(x.hoDue)}` : `hạn ${esc(x.due)}`}</dd></dl></div>`;
-  const right = m ? `<div class="card"><h3>Bản ghi của ${esc(x.bl)} khớp nhất</h3><dl class="dl" style="grid-template-columns:150px 1fr">
-      <dt>Họ tên</dt><dd>${esc(m.name)} ${fold(m.name) === fold(x.name) ? '<span class="tag g">khớp</span>' : '<span class="tag o">viết khác</span>'}</dd>
-      <dt>SĐT trên bản ghi</dt><dd>${esc(m.phone)} ${m.phone === x.appPhone ? '<span class="tag g">khớp</span>' : '<span class="tag o">khác số app</span>'}</dd>
-      <dt>${esc(x.kind)}</dt><dd>${esc(m.card)} <span class="tag g">khớp</span></dd>
-      <dt>Bản ghi</dt><dd>${x.cust ? `<button class="lk" data-go="I1/${x.cust}">${esc(m.rec)}</button>` : esc(m.rec)}</dd>
-      <dt>Giao dịch 12 tháng</dt><dd>${esc(m.tx12)}</dd></dl></div>`
-    : `<div class="card"><h3>Bản ghi của ${esc(x.bl)} khớp nhất</h3><div class="al e mb0"><b>Không tìm thấy bản ghi khớp</b>Không có bản ghi nào của ${esc(x.bl)} có ${esc(x.kind.toLowerCase())} ${esc(x.val)}. Khách có thể đã dùng email khác hoặc chưa từng để lại email ở ${esc(x.bl)}.</div></div>`;
-  let h = `${head}${pageHead(`Nối lịch sử mua cũ ở ${esc(x.bl)} cho ${esc(x.name)}`, `Yêu cầu từ app Membership · gửi lúc ${esc(x.at)}`)}`;
-  if (x.status !== 'cho') {
-    const r = LK_DONE[x.status];
-    return h + `<div class="al ${x.status === 'dongy' ? 'i' : 'e'} form-w"><b>${r[1]}</b>${esc(x.by)} · ${esc(x.doneAt)}${x.reason ? '. Lý do gửi khách: ' + esc(x.reason) : '. Khách đã nhận thông báo trong app.'}</div><div class="grid g2">${left}${right}</div><div class="mt16"><button class="btn btn-o" data-go="V1">Về hàng chờ</button></div>`;
-  }
-  if (x.ho) h += `<div class="al w"><b>Đã chuyển GPCN HO</b>${esc(x.bl)} quá 72 giờ chưa xét nên yêu cầu chuyển GPCN HO lúc ${esc(x.due)}. GPCN HO xét đến ${esc(x.hoDue)}; quá hạn này hệ thống tự từ chối và hướng dẫn khách gọi hotline.</div>`;
-  else if (x.left === 'đã nhắc') h += `<div class="al w"><b>Đã quá 24 giờ</b>Hệ thống đã nhắc Manager. Đơn vị xét đến ${esc(x.due)}; quá hạn thì yêu cầu chuyển GPCN HO. Yêu cầu không tự được duyệt.</div>`;
-  h += `<div class="grid g2">${left}${right}</div>`;
-  const locked = x.ho && !isGpcn();
-  if (m) h += `<div class="al i mt16"><b>Nếu đồng ý</b>Nối bản ghi ${esc(x.bl)} vào tài khoản thành viên của ${esc(x.name)}; ${esc(m.tx12)} hiện trong lịch sử mua của khách, không cộng điểm cho các giao dịch này. Khách nhận thông báo “Đã liên kết ${esc(x.bl)}” trong app.</div>`;
-  h += `<div class="card mt16"><h3>Quyết định</h3>${locked ? '<p class="muted mb0">Yêu cầu đã chuyển GPCN HO; đơn vị chỉ xem.</p>' : reasonBox('lkReason', LK_REASONS, d.reason, d.other, lkSay)}
-    <div class="row mt16"><span class="sp hint">Mỗi quyết định ghi vào lịch sử thao tác và gửi kết quả về app.</span>
-      <button class="btn btn-o" data-act="lkReject" data-id="${x.id}" ${!locked && d.reason && (d.reason !== 'Khác' || d.other.trim()) ? '' : 'disabled'}>Từ chối</button>
-      <button class="btn btn-p" data-act="lkApprove" data-id="${x.id}" ${!locked && m && !d.reason ? '' : 'disabled'}>Đồng ý liên kết</button></div></div>`;
-  return h;
-}
-def('V1', {flow:'f6', name:'Hàng chờ nối lịch sử mua cũ', roleHint:'Manager đơn vị · người có vai trò xử lý yêu cầu · GPCN HO thấy mọi đơn vị', role:'manager', nav:'xm', allow:() => canMem(), render:linkQueue});
-def('V2', {flow:'f6', name:'Xét một yêu cầu nối lịch sử mua cũ', roleHint:'Manager đơn vị · GPCN HO (yêu cầu đã chuyển HO: Ngô Thị G)', role:'manager', nav:'xm',
-  allow:p => canMem() && memScope(S.links.find(y => y.id === (p || 'lk2')) || {bl:'Kite'}),
-  enter(p) {
-    const id = p || 'lk2', x = S.links.find(y => y.id === id) || S.links[0];
-    if (S.lkDraft.id !== id) S.lkDraft = {id, reason:x.match ? '' : LK_REASONS[0], other:''};
-  },
-  render:p => linkReview(p || 'lk2')});
 
 /* ---- V3, V4 báo thiếu điểm ---- */
 const MS_REASONS = ['Không tìm thấy hoá đơn', 'Hoá đơn đã được tích điểm', 'Hoá đơn không đủ điều kiện tích điểm (trả bằng điểm hoặc đã huỷ)'];
@@ -2047,7 +1976,7 @@ def('D3', {flow:'f0', name:'Giao điểm bán và quầy cho nhân viên', roleH
 /* ma trận của vai trò đang chọn: Xem, Thêm, Sửa, Gỡ, Duyệt, Xuất file (1 bật, 0 tắt, - không áp) */
 const D4_MATRIX = {
   'CRM Hub': [['Khách hàng: tìm, hồ sơ', '111--0'], ['Xem SĐT, email đầy đủ', '0-----'], ['Nạp dữ liệu khách', '11----'], ['Duyệt cặp nghi trùng trong đơn vị', '1---1-'], ['Duyệt cặp giữa hai đơn vị', '0---0-'], ['Tách hồ sơ', '--0---'],
-    ['Yêu cầu từ khách (báo thiếu điểm, nối lịch sử mua cũ)', '1-1-1-'], ['Hoá đơn hằng ngày và hàng Cần xử lý', '100---'], ['Thành viên app: xem, sửa, khoá', '100---'], ['Xoá tài khoản thành viên', '0---0-'], ['Quản trị: người dùng, vai trò, đơn vị, điểm bán', '0000--']],
+    ['Yêu cầu từ khách (báo thiếu điểm)', '1-1-1-'], ['Hoá đơn hằng ngày và hàng Cần xử lý', '100---'], ['Thành viên app: xem, sửa, khoá', '100---'], ['Xoá tài khoản thành viên', '0---0-'], ['Quản trị: người dùng, vai trò, đơn vị, điểm bán', '0000--']],
   'Re-MKT': [['Campaign của đơn vị', '1000--'], ['Báo cáo Re-MKT', '1----0']],
   'Trang nhân viên quầy': [['Tích điểm, dùng điểm tại quầy', '00----']]
 };
@@ -2630,32 +2559,6 @@ const ACT = {
 
   /* luồng 5 · yêu cầu từ app Membership */
   vTab(el) { S.vtab[el.dataset.k] = el.dataset.v; render(); },
-  lkApprove(el) {
-    const x = S.links.find(y => y.id === el.dataset.id), m = x.match, day = nowStr();
-    x.status = 'dongy'; x.by = ROLES[S.role].name; x.doneAt = day;
-    const c = x.cust ? S.customers[x.cust] : null;
-    if (c) {
-      if (!c.mem) {
-        const since = x.joined.slice(0, 10), at = x.joined.replace(/^.* tại /, '');
-        c.mem = {since, at, avail:0, pend:0, consent:{on:true, at:since, cross:false}, links:{Kite:['no', ''], Tiktak:['no', '']},
-          offers:[['Voucher chào mừng giảm 10%', at, since, at === 'Kite' ? 'Còn hạn đến 03/11/2026' : 'Còn hạn đến 26/11/2026']]};
-      }
-      c.mem.links[x.bl] = ['ok', `${ROLES[S.role].name} xác minh, ${day.slice(0, 10)}`];
-    }
-    addLog('Duyệt liên kết', `${x.name} · liên kết ${x.bl} từ app Membership`, null, [['Khách gửi kèm', `${x.kind}: ${x.val}`], ['Lịch sử mua cũ đã nối', m.tx12]]);
-    S.lkDraft = {reason:'', other:''};
-    toast(`Đã nối lịch sử mua cũ ở ${x.bl}. Khách nhận thông báo trong app.`); go('V1');
-  },
-  lkReject(el) {
-    const x = S.links.find(y => y.id === el.dataset.id), d = S.lkDraft, why = d.reason === 'Khác' ? d.other.trim() : d.reason;
-    if (!why) { toast('Chọn lý do từ chối trước.', 'e'); return; }
-    x.status = 'tuchoi'; x.by = ROLES[S.role].name; x.doneAt = nowStr(); x.reason = why;
-    const c = x.cust ? S.customers[x.cust] : null;
-    if (c && c.mem) c.mem.links[x.bl] = ['no', `yêu cầu bị từ chối ${x.doneAt.slice(0, 10)}`];
-    addLog('Từ chối liên kết', `${x.name} · liên kết ${x.bl} từ app Membership`, null, [['Khách gửi kèm', `${x.kind}: ${x.val}`], ['Lý do gửi khách', why]]);
-    S.lkDraft = {reason:'', other:''};
-    toast('Đã từ chối. Khách nhận lý do trong app.'); go('V1');
-  },
   msApprove(el) {
     const x = S.misses.find(y => y.id === el.dataset.id), pts = msPts(x);
     x.status = 'cong'; x.pts = pts; x.by = ROLES[S.role].name; x.doneAt = nowStr();
@@ -2917,8 +2820,6 @@ const IN = {
   logPeriod(el) { S.logPeriod = el.value; render(); },
   txRange(el) { S.txRange = el.value; render(); },
   msReason(el) { S.msDraft.reason = el.value; render(); },
-  lkReason(el) { S.lkDraft.reason = el.value; render(); },
-  lkOther(el, ev) { if (ev !== 'input') return; S.lkDraft.other = el.value; const b = document.querySelector('[data-act=lkReject]'); if (b) b.disabled = !el.value.trim(); },
   thr(el, ev) { if (ev !== 'change') return; S.thrDraft[el.dataset.bl][+el.dataset.i] = Math.max(1, parseInt(el.value, 10) || 1); render(); },
   h2lv(el) { S.h2lv = el.value; render(); },
   l4lv(el) { S.l4lv = el.value; render(); },
@@ -2945,7 +2846,7 @@ const FRESH = {
   I4() { S.split = {rec:1, keep:{}}; },
   I6() { S.ed = null; },
   B1() { S.impPeriod = 'all'; }, F() { S.logPeriod = 'all'; },
-  V1() { S.vtab.v1 = 'cho'; }, V2() { S.lkDraft = {reason:'', other:''}; }, V3() { S.vtab.v3 = 'cho'; }, V4() { S.msDraft = {reason:''}; }, V5() { S.vtab.v5 = 'xoa'; },
+  V3() { S.vtab.v3 = 'cho'; }, V4() { S.msDraft = {reason:''}; }, V5() { S.vtab.v5 = 'xoa'; },
   N1() { S.thrDraft = null; }, H2() { S.h2lv = 'all'; }, L4() { S.l4lv = 'all'; },
   T1() { S.memTab = 'all'; }, T2() { S.memTab = 'all'; S.memQ = ''; S.segDlg = null; }, T3() { S.memEd = null; S.memLk = null; }, T4() { S.brDraft = null; }
 };
