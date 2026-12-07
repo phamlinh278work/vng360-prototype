@@ -426,23 +426,29 @@ const IC = {
 };
 
 /* ================= Vai trò, điều hướng ================= */
-/* Trang đầu theo vai: BL Admin vào Danh sách campaign, BL Manager vào Duyệt */
+/* Trang đầu theo vai: BL Admin vào Danh sách campaign, BL Manager vào Duyệt, Finance HO vào Quỹ và ngân sách.
+   Finance HO chỉ nhập hạn mức quỹ theo quý và xem số dư, không duyệt campaign. */
 const ROLES = {
   admin: { name: 'BL Admin', av: 'BA', unit: 'Tiktak', home: 'R-C1' },
   manager: { name: 'BL Manager', av: 'BM', unit: 'Tiktak', home: 'R-B1' },
+  finance: { name: 'Finance HO', av: 'FH', unit: 'Toàn tập đoàn', home: 'R-F1' },
 };
 /* Thanh bên theo vai, đúng menu trên Figma */
 const NAV = {
   admin: [
     { k: 'camp', t: 'Campaign', ic: 'mail', go: 'R-C1' },
+    { k: 'mem', t: 'Membership', ic: 'gift', go: 'R-K1', subs: [{ k: 'mem-dm', t: 'Danh mục đổi điểm', go: 'R-K1' }] },
     { k: 'bc', t: 'Báo cáo', ic: 'pulse', go: 'R-E1' },
   ],
   manager: [
     { k: 'camp', t: 'Campaign', ic: 'mail', go: 'R-C1' },
     { k: 'duyet', t: 'Duyệt', ic: 'check', go: 'R-B1', subs: [{ k: 'duyet-nd', t: 'Duyệt tập KH và nội dung', go: 'R-B1' }] },
+    { k: 'mem', t: 'Membership', ic: 'gift', go: 'R-K1', subs: [{ k: 'mem-dm', t: 'Danh mục đổi điểm', go: 'R-K1' }] },
     { k: 'bc', t: 'Báo cáo', ic: 'pulse', go: 'R-E1' },
   ],
-
+  finance: [
+    { k: 'quy', t: 'Quỹ và ngân sách', ic: 'menu', go: 'R-F1', subs: [{ k: 'hanmuc', t: 'Hạn mức quỹ theo quý', go: 'R-F2' }] },
+  ],
 };
 function navFor(role) { return NAV[role]; }
 /* Nhóm màn trong Danh sách màn */
@@ -451,9 +457,11 @@ const FLOWS = [
   { k: 'f2', t: 'Campaign của đơn vị · tạo campaign' },
   { k: 'f4', t: 'Duyệt campaign' },
   { k: 'f5', t: 'Campaign chạy và theo dõi' },
+  { k: 'f6', t: 'Quỹ MKT' },
   { k: 'f7', t: 'Báo cáo' },
+  { k: 'f8', t: 'Membership · danh mục đổi điểm' },
 ];
-const UPDATED = 'Cập nhật 12/11/2026';
+const UPDATED = 'Cập nhật 07/12/2026';
 
 /* ================= Trạng thái ================= */
 const BF = 'Tiktak Black Friday 2026 — Flash Deal';
@@ -468,8 +476,15 @@ function initState() {
       { id: 'bf', name: BF, short: 'Black Friday Flash Deal', bl: 'Tiktak', occ: 'obf', date: '29/11/2026', type: 'Giảm %', scale: 8200, status: 'Chờ duyệt', priority: '', camp: 'Chưa tạo', reject: null },
       { id: 'noel', name: 'Noel Combo Set', short: 'Noel Combo Set', bl: 'Kite', occ: 'onoel', date: '24/12/2026', dateLabel: '24–25/12/2026', type: 'Tặng món', scale: 8000, status: 'Đã duyệt', priority: '', camp: 'Nháp' },
     ],
-    ui: { b1tab: 'wait', c1chip: 'all', d1tab: 'app' },
+    /* Quỹ MKT Tiktak còn khả dụng 180 tr trước khi Black Friday được giữ (R-D5); base: phần đang giữ của các campaign khác; pend: chi phí dự kiến của campaign đang duyệt khác (triệu đồng) */
+    funds: [
+      { id: 'tiktak', name: 'Quỹ MKT Tiktak', short: 'Quỹ Tiktak', bl: 'Tiktak', limit: 500, spent: 128, base: 192, pend: 30 },
+      { id: 'kite', name: 'Quỹ MKT Kite', short: 'Quỹ Kite', bl: 'Kite', limit: 300, spent: 96, base: 120, pend: 0 },
+    ],
+    nextQuarter: { tiktak: '', kite: '' },
+    ui: { b1tab: 'wait', c1chip: 'all', d1tab: 'app', f2saved: false },
     read: {}, // thông báo đã đọc (R-N1)
+    mem: memState(), // danh mục đổi điểm trên web Re-MKT (R-K1, R-K2)
   };
   Object.defineProperty(st, 'camp', { get() { return this.camps[this.cid]; }, set(v) { this.camps[this.cid] = v; }, enumerable: false, configurable: true });
   return st;
@@ -479,9 +494,9 @@ function newCamp() {
   return {
     id: 'bf', slot: 'bf', live: true, type: 'thuong', name: BF, bl: 'Tiktak', occasion: 'Black Friday', runDate: '29/11/2026', deadline: '19/11/2026',
     status: 'Chưa tạo', step: 1, maxStep: 1,
-    w: { used: 'Tiktak', notUsed: 'none', last: '61-120', visits: '1', spend: 'none', app: 'all', store: 'all', birth: 'none' },
+    w: { src: 'new', seg: 's1', used: 'Tiktak', notUsed: 'none', last: '61-120', visits: '1', spend: 'none', risk: 'tb-cao', app: 'all', store: 'all', birth: 'none' },
     wv: { cond: 'bill', occ: 'bday', backDays: '60', form: 'pct', pts: '', name: 'Black Friday — Tiktak Flash Deal', pct: '30%', cap: '500.000đ', expiry: '29/11/2026', place: '0', hours: '0', total: '80', perCust: '1', minOrder: '200.000đ', amount: '', buy: '', gift: '', giftValue: '', promo: 'done', promoNo: '0398/TB-TT', promoDate: '10/11/2026' },
-    wf: { reason: 'Kéo khách Tiktak lâu chưa quay lại thuê chỗ dịp Black Friday.' },
+    wf: { fund: 'tiktak', reason: 'Kéo khách Tiktak lâu chưa quay lại thuê chỗ dịp Black Friday.' },
     m: { title: 'Black Friday — Tiktak Flash Deal', body: 'Ưu đãi dành riêng cho bạn, số lượng có hạn, dùng đến 29/11/2026.', btn: 'wallet', date: '29/11/2026', time: '08:00', app: true, zalo: true },
     /* avg: giá trị giao dịch trung bình dùng để tính chi phí thực mỗi lượt khi chốt số */
     fund: 'tiktak', avg: '800.000', reason: 'Kéo khách Tiktak lâu chưa quay lại thuê chỗ dịp Black Friday.',
@@ -605,10 +620,13 @@ function audience(c) {
 }
 function filterText(c) {
   if (c.fixed && c.fixed.filter) return c.fixed.filter;
-  const w = c.w; const p = [w.used === 'both' ? 'khách của Kite và Tiktak' : 'khách của ' + w.used];
+  const w = c.w;
+  if (w.src === 'saved') { const g = segById(w.seg); return 'tập khách đã lưu “' + g.name + '”: ' + g.filter + (g.used !== c.bl ? ' · khách của đơn vị khác đã đồng ý nhận ưu đãi từ thương hiệu khác' : ''); }
+  const p = [w.used === 'both' ? 'khách của Kite và Tiktak' : 'khách của ' + w.used];
   if (w.notUsed !== 'none') p.push('chưa dùng ' + w.notUsed);
   p.push('lần ghé gần nhất ' + W_LAST[w.last][0]); p.push(W_VISITS[w.visits][0].toLowerCase() + ' ghé trong 90 ngày');
   if (w.spend !== 'none') p.push('chi tiêu 90 ngày ' + W_SPEND[w.spend][0].toLowerCase());
+  if (w.risk !== 'all') p.push('nguy cơ rời bỏ ' + W_RISK[w.risk][0].toLowerCase());
   if (w.app !== 'all') p.push(W_APP[w.app][0].toLowerCase());
   if (w.store !== 'all') p.push('cửa hàng đăng ký ' + W_STORE[w.store][0]);
   if (w.birth !== 'none') p.push('sinh ' + W_BIRTH[w.birth][0].toLowerCase());
@@ -619,6 +637,12 @@ function filterText(c) {
 function costOf(c) { return c.fixed && c.fixed.cost != null ? c.fixed.cost : wCost(c); }
 function costM(c) { return costOf(c) / 1e6; }
 function totalUses(c) { return num(c.wv.total); }
+/* Số dư quỹ (triệu đồng): khả dụng = hạn mức quý − thực chi − đã giữ. Dự kiến (đang duyệt) chưa trừ quỹ; duyệt xong thì giữ; chốt số thì ghi thực chi, phần giữ thừa trả về quỹ */
+function fundById(id) { return S.funds.find((f) => f.id === id) || S.funds[0]; }
+function reserved(f) { return campList().filter((c) => c.live && c.fund === f.id && c.budget === 'Đã giữ').reduce((r, c) => r + costM(c), f.base); }
+function spentNow(f) { return campList().filter((c) => c.live && c.fund === f.id && c.budget === 'Thực chi' && c.closed).reduce((s, c) => s + c.closed.actual / 1e6, f.spent); }
+function pendingM(f) { return campList().filter((c) => c.live && c.fund === f.id && WAITING_ROLE[c.status]).reduce((s, c) => s + costM(c), f.pend || 0); }
+function avail(f) { return f.limit - spentNow(f) - reserved(f); }
 /* phần giữ cho mỗi lượt (mức tối đa) — dùng cho phần bổ sung lượt dùng */
 function holdPerUse(c) { return num(c.wv.total) ? costOf(c) / num(c.wv.total) : 0; }
 function perUse(c) { return planPerUse(c); }
@@ -683,6 +707,7 @@ function sidebar(sc) {
 }
 function topbar(sc) {
   if (S.role === 'admin' || S.role === 'manager') return '<div class="topbar"><span class="lbl">Đơn vị:</span><b style="font-weight:500">' + esc(myUnit(sc)) + '</b><span class="sp"></span>' + notifBell() + '</div>';
+  return '<div class="topbar"><span class="lbl">Phạm vi:</span><b style="font-weight:500">Toàn tập đoàn</b><span class="sp"></span>' + notifBell() + '</div>';
 }
 const unitOk = (bl) => S.unitView === 'all' || !bl || S.unitView === bl || String(bl).indexOf(S.unitView) >= 0;
 function crumb(parts) { return '<div class="crumb">' + parts.map((p, i) => (i === parts.length - 1 ? '<b>' + esc(p[0]) + '</b>' : (p[1] ? '<a data-go="' + p[1] + '">' + esc(p[0]) + '</a>' : esc(p[0])))).join(' &nbsp;/&nbsp; ') + '</div>'; }
@@ -800,7 +825,7 @@ function runSys(k) {
     const total = totalUses(c);
     if (k === 'u80') { c.used = Math.ceil(total * 0.8); c.warn80 = true; toast('Campaign ' + c.name + ' đã dùng 80% tổng lượt.', 'todo'); }
     else { c.used = total; c.warn80 = true; c.soldout = true; c.soldRej = Math.max(c.soldRej, 1); log(S.today + ' · 16:58 · Hai KH cùng quét lượt cuối ở hai quầy: lượt đến trước được áp dụng (lượt ' + fmtInt(total) + '), lượt sau nhận "Ưu đãi này đã hết suất."'); toast('Lượt dùng chạm 100%. Hai KH cùng dùng lượt cuối: lượt đến trước được áp dụng, lượt sau nhận "Ưu đãi này đã hết suất."', 'todo'); }
-    S.time = '15:00'; go('R-C3'); return;
+    S.time = '15:00'; go(S.role === 'finance' ? 'R-F1' : 'R-C3'); return;
   }
   if (k === 'end') { if (['Đang chạy', 'Tạm dừng'].includes(c.status)) { c.status = 'Đã kết thúc'; S.today = '30/11/2026'; S.time = ''; log('29/11/2026 · Voucher hết hạn, campaign Đã kết thúc'); toast('Voucher hết hạn: campaign Đã kết thúc. Chốt số sau 7 ngày.'); } else toast('Chỉ xảy ra khi campaign Đang chạy hoặc Tạm dừng.'); render(); return; }
   if (k === 'close') {
@@ -808,9 +833,9 @@ function runSys(k) {
     const used = c.used || totalUses(c); const refunds = 2; const actual = (used - refunds) * perUse(c); const held = costOf(c);
     c.refunds = refunds; c.closed = { used, refunds, per: perUse(c), actual, held, back: Math.max(0, held - actual), dev: (actual - costOf(c)) / costOf(c) };
     c.status = 'Đã chốt số'; c.budget = 'Thực chi'; S.today = '06/12/2026';
-    log('06/12/2026 · Chốt số: trừ ' + refunds + ' lượt có giao dịch bị hoàn, chi phí ưu đãi ' + money(actual));
-    toast('Đã chốt số: chi phí ưu đãi ' + money(actual) + '.', 'ok');
-    go('R-C2'); return;
+    log('06/12/2026 · Chốt số: trừ ' + refunds + ' lượt có giao dịch bị hoàn, chi phí ưu đãi ' + money(actual) + (c.closed.back ? ', trả ' + money(c.closed.back) + ' về quỹ' : ''));
+    toast('Đã chốt số: chi phí ưu đãi ' + money(actual) + (c.closed.back ? ', trả ' + money(c.closed.back) + ' về ' + fundById(c.fund).name : ', vượt phần đã giữ') + '.', 'ok');
+    go(S.role === 'finance' ? 'R-F1' : 'R-C2'); return;
   }
 }
 function openMenu(btn, html) { const m = $('#tbMenu'); m.innerHTML = html; const r = btn.getBoundingClientRect(); m.style.left = Math.min(r.left, window.innerWidth - 360) + 'px'; m.classList.add('open'); }
@@ -872,11 +897,11 @@ function runCloseSilently() {
   const c = S.camp; const used = c.used || totalUses(c); const refunds = 2; const actual = (used - refunds) * perUse(c); const held = costOf(c);
   c.refunds = refunds; c.closed = { used, refunds, per: perUse(c), actual, held, back: Math.max(0, held - actual), dev: (actual - held) / held };
   c.status = 'Đã chốt số'; c.budget = 'Thực chi'; S.today = '06/12/2026';
-  c.history.push('06/12/2026 · Chốt số: trừ 2 lượt có giao dịch bị hoàn, chi phí ưu đãi ' + money(actual));
+  c.history.push('06/12/2026 · Chốt số: trừ 2 lượt có giao dịch bị hoàn, chi phí ưu đãi ' + money(actual) + (c.closed.back ? ', trả ' + money(c.closed.back) + ' về quỹ' : ''));
 }
 
 /* ================= Tạo campaign (R-D3 → R-D4 → R-D1 → R-D5) ================= */
-const STEPS = [['Tập khách hàng', 'R-D3'], ['Voucher', 'R-D4'], ['Tin nhắn và giờ gửi', 'R-D1'], ['Gửi duyệt', 'R-D5']];
+const STEPS = [['Tập khách hàng', 'R-D3'], ['Voucher', 'R-D4'], ['Tin nhắn và giờ gửi', 'R-D1'], ['Quỹ và gửi duyệt', 'R-D5']];
 const DEADLINE_TXT = 'Gửi duyệt trước ngày chạy ít nhất 7 ngày làm việc. Đến ngày chạy mà chưa được duyệt thì campaign về Nháp để đổi ngày chạy.';
 function wizHead(s, n) {
   const c = s.camp;
@@ -905,53 +930,79 @@ const kbox = (l, v, d, cls) => '<div class="kpi' + (cls ? ' ' + cls : '') + '"><
 
 /* ---------- Bước 1: Tập khách hàng (R-D3, R-D3b) ---------- */
 /* Giá trị mặc định cho 12.480 khớp · 8.236 gửi được (3.512 · 420 · 312) như R-D3; lựa chọn khác tính theo hệ số minh hoạ.
-   Trạng thái R-D3b: 61–120 ngày · từ 3 lần · trên 2.000.000đ · Tiktak 4 · tháng 11 → 36 khớp (30 · 4 · 2).
+   Trạng thái R-D3b: 61–120 ngày · từ 3 lần · trên 2.000.000đ · nguy cơ Cao · Tiktak 4 · tháng 11 → 36 khớp (30 · 4 · 2).
    Kênh: khách đã cài app nhận thông báo trong app, khách chưa cài app nhận tin Zalo (3.104 · 5.132 trên 8.236). */
 const W_UNITS = [['Tiktak', 'Tiktak'], ['Kite', 'Kite']];
 const W_LAST = { '0-30': ['dưới 30 ngày', 0.42], '31-60': ['31–60 ngày', 0.55], '61-120': ['61–120 ngày', 1], '120+': ['trên 120 ngày', 0.7] };
 const W_VISITS = { '1': ['Từ 1 lần', 1], '3': ['Từ 3 lần', 0.32], '5': ['Từ 5 lần', 0.12] };
 const W_SPEND = { none: ['Không chọn', 1], '1m': ['Trên 1.000.000đ', 0.48], '2m': ['Trên 2.000.000đ', 0.22] };
+const W_RISK = { 'tb-cao': ['Trung bình, Cao', 1], cao: ['Cao', 0.34], all: ['Tất cả', 1.55] };
 const W_APP = { all: ['Tất cả', 1], yes: ['Đã cài app', 3104 / 8236], no: ['Chưa cài app', 5132 / 8236] };
 const W_STORE = { all: ['Tất cả'], tt3: ['Tiktak 3 Tràng Tiền'], tt4: ['Tiktak 4'], klotus: ['Kite Lotus'], kph: ['Kite Phố Huế'] };
 const W_BIRTH = { none: ['Không chọn', 1], '11': ['Tháng 11', 0.085], '12': ['Tháng 12', 0.083] };
 const W_EXCL = [['Chưa đồng ý nhận ưu đãi', 3512 / 12480], ['Đã tắt thông báo', 420 / 12480], ['Đã chạm trần ưu đãi trong kỳ', 312 / 12480]];
-const W_KNOWN = { 'Tiktak|none|61-120|3|2m|all|tt4|11': [36, 30, 4, 2] };
+const W_KNOWN = { 'Tiktak|none|61-120|3|2m|cao|all|tt4|11': [36, 30, 4, 2] };
 /* Khách của đơn vị: Kite, Tiktak hoặc cả hai. Khách của đơn vị khác với đơn vị tạo campaign chỉ gồm người đã bật
    đồng ý nhận ưu đãi từ thương hiệu khác (minh hoạ 30%). */
 const W_FOR = [['Kite', 'Kite'], ['Tiktak', 'Tiktak'], ['both', 'Cả hai đơn vị']];
 const W_BASE = { Tiktak: 12480, Kite: 31200 };
 const W_CONSENT = 0.3;
+/* Tập khách đã lưu ở CRM Hub (Lưu thành tập khách); số khách tính lại mỗi đêm theo bộ lọc đã lưu */
+const W_SRC = [['new', 'Lọc theo điều kiện'], ['saved', 'Tập khách đã lưu']];
+const SEGS = [
+  { id: 's1', name: 'Khách Tiktak nguy cơ rời bỏ cao', used: 'Tiktak', n: 2140, filter: 'đã dùng Tiktak · nguy cơ rời bỏ Cao', by: 'BL Manager Tiktak', at: '05/11/2026' },
+  { id: 's2', name: 'Khách Tiktak chi tiêu 90 ngày trên 2 triệu', used: 'Tiktak', n: 1860, filter: 'đã dùng Tiktak · chi tiêu 90 ngày trên 2.000.000đ', by: 'BL Manager Tiktak', at: '28/10/2026' },
+  { id: 's3', name: 'Khách Kite chưa dùng Tiktak', used: 'Kite', n: 9583, filter: 'đã dùng Kite · chưa dùng Tiktak', by: 'BL Manager Tiktak', at: '10/10/2026' },
+];
+function segById(id) { return SEGS.find((g) => g.id === id) || SEGS[0]; }
 function storeShare(w, u) { if (w.store === 'all') return 1; const own = w.store.charAt(0) === (u === 'Kite' ? 'k' : 't'); return own ? 0.26 : 0.04; }
 function wAud(c) {
-  const w = c.w; const sig = [w.used, w.notUsed, w.last, w.visits, w.spend, w.app, w.store, w.birth].join('|');
-  const own = c.bl || 'Tiktak'; const units = w.used === 'both' ? ['Tiktak', 'Kite'] : [w.used];
-  let A = 0; let out = 0; const per = [];
-  units.forEach((u) => {
-    const share = w.notUsed === 'none' ? 1 : (w.notUsed === u ? 0 : 0.6);
-    const n = Math.round(W_BASE[u] * W_LAST[w.last][1] * W_VISITS[w.visits][1] * W_SPEND[w.spend][1] * W_APP[w.app][1] * storeShare(w, u) * W_BIRTH[w.birth][1] * share);
-    const kept = u === own ? n : Math.round(n * W_CONSENT);
-    out += n - kept; A += kept; per.push([u, kept]);
-  });
+  const w = c.w; const own = c.bl || 'Tiktak'; const saved = w.src === 'saved';
+  let A = 0; let out = 0; const per = []; let units;
+  if (saved) {
+    const g = segById(w.seg); units = [g.used];
+    const kept = g.used === own ? g.n : Math.round(g.n * W_CONSENT);
+    out = g.n - kept; A = kept; per.push([g.used, kept]);
+  } else {
+    units = w.used === 'both' ? ['Tiktak', 'Kite'] : [w.used];
+    units.forEach((u) => {
+      const share = w.notUsed === 'none' ? 1 : (w.notUsed === u ? 0 : 0.6);
+      const n = Math.round(W_BASE[u] * W_LAST[w.last][1] * W_VISITS[w.visits][1] * W_SPEND[w.spend][1] * W_RISK[w.risk][1] * W_APP[w.app][1] * storeShare(w, u) * W_BIRTH[w.birth][1] * share);
+      const kept = u === own ? n : Math.round(n * W_CONSENT);
+      out += n - kept; A += kept; per.push([u, kept]);
+    });
+  }
+  const sig = [w.used, w.notUsed, w.last, w.visits, w.spend, w.risk, w.app, w.store, w.birth].join('|');
   let ex = W_EXCL.map((e) => Math.round(A * e[1]));
-  if (W_KNOWN[sig]) { A = W_KNOWN[sig][0]; ex = W_KNOWN[sig].slice(1); }
+  if (!saved && W_KNOWN[sig]) { A = W_KNOWN[sig][0]; ex = W_KNOWN[sig].slice(1); }
   const B = Math.max(0, A - ex[0] - ex[1] - ex[2]);
   const mix = [];
   if (per.length > 1) { const u1 = A ? Math.round(B * per[0][1] / A) : 0; mix.push(['Khách của ' + per[0][0], u1], ['Khách của ' + per[1][0], B - u1]); }
-  if (w.last === '61-120') { const a1 = Math.round(B * 4720 / 8236); mix.push(['Lần ghé gần nhất 61–90 ngày', a1], ['Lần ghé gần nhất 91–120 ngày', B - a1]); } else mix.push(['Lần ghé gần nhất ' + W_LAST[w.last][0], B]);
-  const inApp = w.app === 'yes' ? B : (w.app === 'no' ? 0 : Math.round(B * 3104 / 8236));
+  else if (saved) mix.push(['Khách của ' + per[0][0], B]);
+  if (!saved) {
+    if (w.last === '61-120') { const a1 = Math.round(B * 4720 / 8236); mix.push(['Lần ghé gần nhất 61–90 ngày', a1], ['Lần ghé gần nhất 91–120 ngày', B - a1]); } else mix.push(['Lần ghé gần nhất ' + W_LAST[w.last][0], B]);
+    if (w.risk === 'tb-cao') { const r1 = Math.round(B * 5430 / 8236); mix.push(['Nguy cơ Trung bình', r1], ['Nguy cơ Cao', B - r1]); } else if (w.risk === 'cao') mix.push(['Nguy cơ Cao', B]);
+    else { const r0 = Math.round(B * 0.38); const r1 = Math.round(B * 0.39); mix.push(['Nguy cơ Thấp', r0], ['Nguy cơ Trung bình', r1], ['Nguy cơ Cao', B - r0 - r1]); }
+  }
+  const inApp = !saved && w.app === 'yes' ? B : (!saved && w.app === 'no' ? 0 : Math.round(B * 3104 / 8236));
   mix.push(['Thông báo trong app (đã cài app)', inApp], ['Tin Zalo (chưa cài app)', B - inApp]);
   return { A, ex, B, ctrl: 0, recv: B, mix, other: units.filter((u) => u !== own).join(', '), out, app: inApp, zalo: B - inApp };
 }
 function d3View(s) {
-  const c = s.camp; const w = c.w; const a = wAud(c); const blank = a.B === 0;
+  const c = s.camp; const w = c.w; const a = wAud(c); const blank = a.B === 0; const saved = w.src === 'saved';
   const pairs = (o) => Object.keys(o).map((k) => [k, o[k][0]]);
-  const f2 = (l1, m1, o1, v1, l2, m2, o2, v2) => '<div class="grid2" style="gap:0 16px">' + '<div class="fld"><label>' + l1 + '</label>' + sel(m1, o1, v1) + '</div><div class="fld"><label>' + l2 + '</label>' + sel(m2, o2, v2) + '</div></div>';
+  const f2 = (l1, m1, o1, v1, l2, m2, o2, v2) => '<div class="grid2" style="gap:0 16px">' + '<div class="fld"><label>' + l1 + '</label>' + sel(m1, o1, v1) + '</div><div class="fld">' + (l2 ? '<label>' + l2 + '</label>' + sel(m2, o2, v2) : '') + '</div></div>';
   const lastOpts = Object.keys(W_LAST).map((k) => [k, W_LAST[k][0].replace('dưới', 'Dưới').replace('trên', 'Trên')]);
-  const form = '<div class="card card-pad"><h3 style="margin-bottom:16px">Điều kiện lọc</h3>' +
-    f2('Khách của đơn vị', 'camp.w.used', W_FOR, w.used, 'Đơn vị chưa dùng', 'camp.w.notUsed', [['none', 'Không chọn']].concat(W_UNITS), w.notUsed) +
-    f2('Lần ghé gần nhất', 'camp.w.last', lastOpts, w.last, 'Số lần ghé trong 90 ngày', 'camp.w.visits', pairs(W_VISITS), w.visits) +
-    f2('Chi tiêu trong 90 ngày', 'camp.w.spend', pairs(W_SPEND), w.spend, 'App thành viên', 'camp.w.app', pairs(W_APP), w.app) +
-    f2('Cửa hàng đăng ký', 'camp.w.store', pairs(W_STORE), w.store, 'Tháng sinh', 'camp.w.birth', pairs(W_BIRTH), w.birth) +
+  const g = segById(w.seg);
+  const src = f2('Tập khách', 'camp.w.src', W_SRC, w.src, saved ? 'Tập khách đã lưu' : '', 'camp.w.seg', SEGS.map((x) => [x.id, x.name + ' · ' + fmtInt(x.n) + ' KH']), w.seg);
+  const body = saved
+    ? '<p class="sm" style="margin:0 0 6px">Bộ lọc đã lưu: ' + esc(g.filter) + '</p><p class="xs muted" style="margin:0 0 16px">' + esc(g.by) + ' lưu ở CRM Hub ngày ' + esc(g.at) + '. Số khách tính lại mỗi đêm theo bộ lọc đã lưu.</p>'
+    : f2('Khách của đơn vị', 'camp.w.used', W_FOR, w.used, 'Đơn vị chưa dùng', 'camp.w.notUsed', [['none', 'Không chọn']].concat(W_UNITS), w.notUsed) +
+      f2('Lần ghé gần nhất', 'camp.w.last', lastOpts, w.last, 'Số lần ghé trong 90 ngày', 'camp.w.visits', pairs(W_VISITS), w.visits) +
+      f2('Chi tiêu trong 90 ngày', 'camp.w.spend', pairs(W_SPEND), w.spend, 'Mức nguy cơ rời bỏ', 'camp.w.risk', pairs(W_RISK), w.risk) +
+      f2('Cửa hàng đăng ký', 'camp.w.store', pairs(W_STORE), w.store, 'Tháng sinh', 'camp.w.birth', pairs(W_BIRTH), w.birth) +
+      f2('App thành viên', 'camp.w.app', pairs(W_APP), w.app);
+  const form = '<div class="card card-pad"><h3 style="margin-bottom:16px">Điều kiện lọc</h3>' + src + body +
     '<p class="xs muted" style="margin:0">Khách phải thoả tất cả điều kiện đã chọn. Chỉ hiện số lượng và cơ cấu, không hiện tên, số điện thoại và không xuất được danh sách khách.</p>' +
     (a.out ? alertBox('info', 'Khách ' + esc(a.other) + ' chưa đồng ý nhận ưu đãi từ thương hiệu khác: đã loại ' + fmtInt(a.out) + ' khách.') : '') + '</div>';
   const res = (blank ? '<div class="banner bn-err" style="margin-bottom:12px"><div style="color:var(--error-ink)">Không có khách hàng nào gửi được với bộ lọc này. Vui lòng chỉnh lại.</div></div>' : '') +
@@ -966,7 +1017,7 @@ function draftSnap(step) { return () => snap('slotOk', (s) => { const c = s.camp
 def('R-D3', { name: 'Tạo campaign, bước tập khách hàng', flow: 'f2', roles: ['admin', 'manager'], role: 'admin', nav: 'camp', bfOnly: true, pick: d3Pick,
   snap: draftSnap(1), view: d3View });
 def('R-D3b', { name: 'Không có khách hàng gửi được', flow: 'f2', roles: ['admin', 'manager'], role: 'admin', nav: 'camp', bfOnly: true, pick: d3Pick,
-  snap: () => snap('slotOk', (s) => { const c = s.camp; c.status = 'Nháp'; c.step = 1; c.maxStep = 1; s.today = '16/11/2026'; Object.assign(c.w, { visits: '3', spend: '2m', store: 'tt4', birth: '11' }); }), view: d3View });
+  snap: () => snap('slotOk', (s) => { const c = s.camp; c.status = 'Nháp'; c.step = 1; c.maxStep = 1; s.today = '16/11/2026'; Object.assign(c.w, { visits: '3', spend: '2m', risk: 'cao', store: 'tt4', birth: '11' }); }), view: d3View });
 
 /* ---------- Bước 2: Voucher (R-D4) ---------- */
 /* Ưu đãi = Điều kiện + Phần thưởng */
@@ -1071,12 +1122,12 @@ function d1View(s) {
     '<div class="fld"><label>Giờ gửi *</label><div class="inp-ic">' + IC.clock + '<input class="inp' + (ok ? '' : ' err') + '" data-model="camp.m.time" data-rerender="1" value="' + esc(m.time) + '"></div></div></div>' +
     (ok ? '<div class="help" style="margin-top:-8px">Chỉ hẹn được giờ gửi trong khoảng 8 đến 21 giờ.</div>' : '<div class="errt" style="margin-top:-8px">Chỉ hẹn được giờ gửi trong khoảng 8 đến 21 giờ.</div>') + '</div>';
   const tabs = zOn ? '<div class="tabs">' + [['app', 'Thông báo trong app'], ['zalo', 'Tin Zalo']].map((t) => '<button class="tab' + (tab === t[0] ? ' act' : '') + '" data-act="d1Tab" data-arg="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>' : '';
-  const zPrev = '<div class="part" style="background:var(--bg-subtle)"><b style="font-weight:600">' + esc(c.bl) + '</b><p class="sm" style="margin:6px 0 10px"><b style="font-weight:500">' + esc(m.title) + '</b><br>' + esc(m.body) + '</p><button class="btn btn-p btn-sm">Tải app VNG 360 để xem ưu đãi</button></div>' +
+  const zPrev = '<div class="part" style="background:var(--bg-subtle)"><b style="font-weight:600">' + esc(c.bl) + '</b><p class="sm" style="margin:6px 0 10px"><b style="font-weight:500">' + esc(m.title) + '</b><br>' + esc(m.body) + '</p><a class="btn btn-p btn-sm" href="' + MEM_URL + '" target="_blank" rel="noopener" title="Mở bản xem thử app Membership ở thẻ mới">Tải app VNG 360 để xem ưu đãi</a></div>' +
     '<p class="xs muted" style="margin:0">Tin Zalo gửi cho khách chưa cài app, theo mẫu đã đăng ký với Zalo, kèm link tải app. Có phí mỗi tin.</p>';
   const prev = tab === 'zalo' ? '<div class="wiz-side"><h3>Xem trước</h3>' + tabs + zPrev + '</div>' : '<div class="wiz-side"><h3>Xem trước' + (zOn ? '' : ' thông báo trong app') + '</h3>' + tabs + '<div class="push" style="margin:0 auto"><div class="ph2"><span class="v">V</span>Membership<span class="sp"></span>bây giờ</div><b>' + esc(m.title) + '</b><p>' + esc(m.body) + '</p><a class="btn btn-s btn-sm" href="' + MEM_URL + '#PA-B1" target="_blank" rel="noopener" title="Mở bản xem thử Membership ở thẻ mới">Mở ví voucher</a></div><p class="xs muted" style="margin:16px 0 0">Thông báo trên app Membership của khách đã cài app. Voucher đã nằm trong Ví voucher, nút mở thẳng ví.</p></div>';
   const ready = ok && dok && m.title.trim() && m.body.trim();
   return wizHead(s, 3) + '<div class="wiz"><div>' + form + '</div>' + prev + '</div>' +
-    '<div class="wiz-foot"><button class="btn btn-s" data-act="toStep" data-arg="2">Quay lại: Voucher</button><button class="btn btn-p" data-act="nextStep" data-arg="4"' + (ready ? '' : ' disabled') + '>Tiếp: Gửi duyệt</button></div>';
+    '<div class="wiz-foot"><button class="btn btn-s" data-act="toStep" data-arg="2">Quay lại: Voucher</button><button class="btn btn-p" data-act="nextStep" data-arg="4"' + (ready ? '' : ' disabled') + '>Tiếp: Quỹ và gửi duyệt</button></div>';
 }
 ACT.d1Tog = (k) => { S.camp.m[k] = !S.camp.m[k]; if (!S.camp.m.zalo) S.ui.d1tab = 'app'; render(); };
 ACT.d1Tab = (k) => { S.ui.d1tab = k; render(); };
@@ -1086,29 +1137,47 @@ def('R-D1', { name: 'Tạo campaign, bước tin nhắn và giờ gửi', flow: 
 def('R-D2', { name: 'Giờ gửi ngoài khung 8 đến 21 giờ', flow: 'f2', roles: ['admin', 'manager'], role: 'admin', nav: 'camp', bfOnly: true, pick: d1Pick,
   snap: () => snap('slotOk', (s) => { s.camp.status = 'Nháp'; s.camp.step = 3; s.camp.maxStep = 3; s.today = '16/11/2026'; s.camp.m.time = '22:00'; }), view: d1View });
 
-/* ---------- Bước 4: Gửi duyệt (R-D5) ---------- */
+/* ---------- Bước 4: Quỹ và gửi duyệt (R-D5, R-D5b) ---------- */
+/* Số dư lấy từ sổ quỹ (S.funds): Quỹ MKT Tiktak khả dụng 180 tr trước khi giữ. Campaign của đơn vị dùng quỹ MKT của đơn vị.
+   Khi sửa campaign đã giữ ngân sách, cộng lại phần campaign đang giữ để so cho đúng. */
+const D5_FUNDS = ['tiktak'];
+function wFund(id) {
+  const f = fundById(id); const c = S.camp;
+  const own = c && c.live && c.fund === f.id && c.budget === 'Đã giữ' ? costOf(c) : 0;
+  return [f.id, f.name, avail(f) * 1e6 + own];
+}
+const W_FUNDS_LIST = () => D5_FUNDS.map(wFund);
+function wOver(c) { const cost = wCost(c); return cost != null && cost > wFund(c.wf.fund)[2]; }
+function d5Pick(s) { return wOver(s.camp) ? 'R-D5b' : 'R-D5'; }
 function d5View(s) {
   const c = s.camp; const wf = c.wf; const a = wAud(c); const cost = wCost(c);
+  if (D5_FUNDS.indexOf(wf.fund) < 0) wf.fund = D5_FUNDS[0];
+  const f = wFund(wf.fund); const over = wOver(c);
   /* hạn gửi duyệt chỉ chặn lần gửi đầu; sửa campaign đã duyệt thì không */
   const late = !c.editing && pDate(s.today) > pDate(c.deadline);
   const reasonOk = wf.reason.trim().length > 0;
-  const ready = reasonOk && !late && a.B > 0 && !wvMissing(c).length && timeOk(c.m.time);
-  const form = '<div class="card card-pad"><div class="fld" style="margin:0"><label>Lý do kinh doanh *</label><textarea class="ta' + (reasonOk ? '' : ' err') + '" data-model="camp.wf.reason" data-rerender="1">' + esc(wf.reason) + '</textarea>' + (reasonOk ? '' : '<div class="errt">Nhập lý do kinh doanh trước khi gửi duyệt.</div>') + '</div></div>';
+  const ready = !over && reasonOk && !late && a.B > 0 && !wvMissing(c).length && timeOk(c.m.time);
+  const funds = W_FUNDS_LIST().map((x) => '<label class="fund-opt"><input type="radio" name="wfund" value="' + x[0] + '" data-model="camp.wf.fund" data-rerender="1"' + (wf.fund === x[0] ? ' checked' : '') + '>' + x[1] + ' · Q4/2026 — khả dụng ' + vnd(x[2]) + '</label>').join('');
+  const form = '<div class="card card-pad"><div class="fld"><span class="lb">Chọn quỹ *</span>' + funds + '<div class="help">Campaign của đơn vị dùng quỹ MKT của đơn vị, trong hạn mức quý Finance HO đã nhập.</div></div>' +
+    '<div class="fld" style="margin:0"><label>Lý do kinh doanh *</label><textarea class="ta' + (reasonOk ? '' : ' err') + '" data-model="camp.wf.reason" data-rerender="1">' + esc(wf.reason) + '</textarea>' + (reasonOk ? '' : '<div class="errt">Nhập lý do kinh doanh trước khi gửi duyệt.</div>') + '</div></div>';
   const how = cost == null ? 'Chưa đủ thông số voucher để tính chi phí.'
-    : fmtInt(num(c.wv.total)) + ' lượt × ' + (c.wv.form === 'pct' ? 'tối đa ' + vnd(num(c.wv.cap)) : vnd(cost / (num(c.wv.total) || 1))) + '.';
+    : fmtInt(num(c.wv.total)) + ' lượt × ' + (c.wv.form === 'pct' ? 'tối đa ' + vnd(num(c.wv.cap)) : vnd(cost / (num(c.wv.total) || 1))) + '. ' + (over ? f[1] + ' chỉ còn ' + vnd(f[2]) + ' khả dụng.' : f[1] + ' còn ' + vnd(f[2] - cost) + ' sau khi giữ.');
   const zalo = c.m.zalo ? a.zalo : 0;
+  const per = num(c.wv.cap) || num(c.wv.amount) || num(c.wv.giftValue) || num(c.wv.pts);
+  const fit = per ? Math.floor(f[2] / per) : 0;
   const side = '<div class="wiz-side"><h3>Tóm tắt trước khi gửi duyệt</h3><div class="b" style="font-weight:500">Chi phí dự kiến</div><div class="wiz-big" style="margin-top:4px">' + (cost == null ? '—' : vnd(cost)) + '</div><p class="xs muted" style="margin:4px 0 0">' + esc(how) + '</p>' +
+    (over ? alertBox('err', 'Chi phí dự kiến vượt số dư khả dụng của quỹ. Vui lòng chọn quỹ khác hoặc giảm quy mô.', 'Cần ' + vnd(cost) + ', ' + f[1] + ' còn ' + vnd(f[2]) + ' khả dụng.' + (fit ? ' Giảm tổng lượt ở bước Voucher, tối đa ' + fmtInt(fit) + ' lượt.' : '')) : '') +
     '<div class="mt12">' + rrow('Ngày chạy', esc(c.runDate)) + rrow('Tập gửi', fmtInt(a.B) + ' khách gửi được / ' + fmtInt(a.A) + ' khớp') + rrow('Voucher', esc(wOffer(c)) + ' · ' + fmtInt(num(c.wv.total)) + ' lượt') + rrow('Tin nhắn', esc(chText(c)) + ' · ' + esc(c.m.time) + ', ' + esc(c.m.date)) +
     (zalo ? rrow('Phí tin Zalo', 'Khoảng ' + vnd(zaloFee(zalo)) + ' · ' + fmtInt(zalo) + ' tin') : '') + '</div>' +
     '<div class="b mt12" style="font-weight:500">Người duyệt trên hệ thống</div>' + rrow('BL Manager ' + esc(c.bl), 'Duyệt tập khách và nội dung') +
-    '<p class="xs muted" style="margin:12px 0 0">BL Manager duyệt trong 2 ngày làm việc; duyệt xong, campaign tự gửi đúng ngày giờ đã hẹn.</p></div>';
+    '<p class="xs muted" style="margin:12px 0 0">' + (over ? 'Chưa gửi duyệt được khi quỹ đã chọn không đủ số dư.' : 'BL Manager duyệt trong 2 ngày làm việc; duyệt xong, ' + (cost == null ? 'ngân sách' : vnd(cost)) + ' được giữ trong quỹ và campaign tự gửi đúng ngày giờ đã hẹn.') + '</p></div>';
   return wizHead(s, 4) + '<div class="wiz"><div>' + form + '</div><div>' + side + '</div></div>' +
     '<div class="wiz-foot"><button class="btn btn-s" data-act="toStep" data-arg="3">Quay lại: Tin nhắn và giờ gửi</button><button class="btn btn-p" data-act="submitCamp"' + (ready ? '' : ' disabled') + '>' + (c.editing ? 'Gửi duyệt lại' : 'Gửi duyệt') + '</button></div>';
 }
 ACT.submitCamp = () => {
   const c = S.camp; const today = S.today;
-  /* Lý do đi theo campaign; mọi màn sau tính từ tập khách, voucher và kênh của bốn bước này */
-  c.reason = c.wf.reason.trim();
+  /* Quỹ và lý do đi theo campaign; mọi màn sau tính từ tập khách, voucher, kênh và quỹ của bốn bước này */
+  c.fund = c.wf.fund; c.reason = c.wf.reason.trim();
   if (c.editing) {
     c.editing = false; c.parts = { tap: false, nd: false }; c.status = 'Chờ BL Manager duyệt'; c.budget = 'Dự kiến'; c.appr = { blm: '' }; c.sentAt = today;
     log(today + ' · BL Admin sửa campaign, gửi duyệt lại từ đầu'); toast('Đã gửi duyệt lại. Campaign sẽ tự chạy đúng lịch sau khi BL Manager duyệt.', 'ok');
@@ -1120,8 +1189,10 @@ ACT.submitCamp = () => {
   log(today + ' · BL Admin gửi duyệt ' + (again ? 'lại sau khi sửa' : 'lần đầu'));
   toast('Đã gửi duyệt. Campaign sẽ tự chạy đúng lịch sau khi BL Manager duyệt.', 'ok'); go('R-C2');
 };
-def('R-D5', { name: 'Tạo campaign, bước gửi duyệt', flow: 'f2', roles: ['admin', 'manager'], role: 'admin', nav: 'camp', bfOnly: true,
+def('R-D5', { name: 'Tạo campaign, bước quỹ và gửi duyệt', flow: 'f2', roles: ['admin', 'manager'], role: 'admin', nav: 'camp', bfOnly: true, pick: d5Pick,
   snap: () => snap('draft'), view: d5View });
+def('R-D5b', { name: 'Chi phí vượt số dư quỹ', flow: 'f2', roles: ['admin', 'manager'], role: 'admin', nav: 'camp', bfOnly: true, pick: d5Pick,
+  snap: () => snap('draft', (s) => { s.camp.wv.total = '400'; }), view: d5View });
 
 /* ================= Chuỗi duyệt campaign (R-B1 … R-B3): một cấp, BL Manager của đơn vị ================= */
 function levelState(c) {
@@ -1150,8 +1221,9 @@ function contentPart(c, ck) {
     ckRow(ck, 'Nội dung đạt', 'Phần của BL Manager') + '</div>';
 }
 function budgetCard(c) {
-  const z = zaloCount(c);
-  return '<div class="wiz-side" style="padding:18px"><h3>Chi phí dự kiến</h3>' + rrow('<span class="sm">Chi phí ưu đãi tối đa</span>', '<b>' + money(costOf(c)) + '</b>') + '<div class="xs muted">' + fmtInt(num(c.wv.total)) + ' lượt × tối đa ' + vnd(holdPerUse(c)) + '</div>' +
+  const z = zaloCount(c); const f = fundById(c.fund); const cost = costOf(c);
+  return '<div class="wiz-side" style="padding:18px"><h3>Ngân sách</h3>' + rrow('<span class="sm">Chi phí ưu đãi tối đa</span>', '<b>' + money(cost) + '</b>') + '<div class="xs muted">' + fmtInt(num(c.wv.total)) + ' lượt × tối đa ' + vnd(holdPerUse(c)) + '</div>' +
+    rrow('<span class="sm">Quỹ</span>', '<span class="sm">' + f.name + ' · còn ' + money(avail(f) * 1e6 - (c.budget === 'Đã giữ' ? 0 : cost)) + '</span>') +
     (z ? rrow('<span class="sm">Phí tin Zalo</span>', '<span class="sm">Khoảng ' + money(zaloFee(z)) + ' · ' + fmtInt(z) + ' tin</span>') : rrow('<span class="sm">Kênh</span>', '<span class="sm">' + esc(chText(c)) + ' · miễn phí</span>')) + '</div>';
 }
 
@@ -1271,13 +1343,13 @@ function fixedDetail(s) {
   if (fx.A && RUNNING.concat(['Đã duyệt']).includes(c.status)) acts = '<button class="btn btn-s" data-go="R-C6">Kết quả gửi</button>' + acts;
   const sentOut = fx.sendOn && pDate(s.today) >= pDate(fx.sendOn);
   const line = WAITING_ROLE[c.status] ? 'Đang chờ ' + WAITING_ROLE[c.status] + ' duyệt.' : ({ 'Đã duyệt': 'Đã duyệt; hệ thống tự gửi ngày ' + (fx.sendOn || c.runDate) + '.', 'Đang chạy': 'Đang chạy; hệ thống đã gửi ngày ' + (fx.sendOn || c.runDate) + '.', 'Tạm dừng': 'Đã tạm dừng' + (c.pausedBy ? ' (' + c.pausedBy + ')' : '') + '; voucher đã phát vẫn dùng được đến hết hạn.', 'Đã kết thúc': 'Voucher đã hết hạn; chốt số sau 7 ngày.', 'Đã chốt số': 'Đã chốt số, ghi chi phí thực.' }[c.status] || '');
-  const kv = '<dl class="kv"><dt>Đơn vị</dt><dd>' + c.bl + '</dd><dt>Ngày chạy</dt><dd>' + esc(c.runDate) + '</dd><dt>Kênh</dt><dd>' + esc(chText(c)) + '</dd>' +
+  const kv = '<dl class="kv"><dt>Đơn vị</dt><dd>' + c.bl + '</dd><dt>Ngày chạy</dt><dd>' + esc(c.runDate) + '</dd><dt>Kênh</dt><dd>' + esc(chText(c)) + '</dd><dt>Quỹ</dt><dd>' + fundById(c.fund).name + '</dd>' +
     (fx.cost ? '<dt>Chi phí dự kiến</dt><dd>' + vnd(fx.cost) + '</dd>' : '') +
     (fx.A ? '<dt>Số KH</dt><dd>' + fmtInt(st.A) + ' khớp' + (fx.sendOn && !sentOut ? '' : ' · ' + fmtInt(st.sentFig) + ' đã gửi') + (c.excl ? ' · ' + fmtInt(c.excl) + ' bị loại vì trần' : '') + '</dd>' : '') + '</dl>';
   let money2 = '';
   if (fx.est != null) {
     const dev = fx.actual / fx.est - 1;
-    money2 = '<div class="part"><div class="part-h"><b>Chốt số</b>' + tag('Đã chốt số') + '</div><div class="sm">Dự kiến ' + String(fx.est).replace('.', ',') + ' tr · thực chi ' + String(fx.actual).replace('.', ',') + ' tr · lệch ' + (dev >= 0 ? '+' : '') + pct1(dev) + (Math.abs(dev) > 0.2 ? ' ' + tag('lệch quá 20%', 't-warn') : '') + (fx.closedOn ? ' · chốt ' + fx.closedOn : '') + '</div></div>';
+    money2 = '<div class="part"><div class="part-h"><b>Chốt số</b>' + tag('Đã chốt số') + '</div><div class="sm">Dự kiến ' + String(fx.est).replace('.', ',') + ' tr · thực chi ' + String(fx.actual).replace('.', ',') + ' tr · lệch ' + (dev >= 0 ? '+' : '') + pct1(dev) + (Math.abs(dev) > 0.2 ? ' ' + tag('lệch quá 20%', 't-warn') : '') + (fx.est > fx.actual ? ' · trả ' + String(Math.round((fx.est - fx.actual) * 100) / 100).replace('.', ',') + ' tr về quỹ' : '') + (fx.closedOn ? ' · chốt ' + fx.closedOn : '') + '</div></div>';
   }
   const exclBanner = c.excl && (sentOut || !fx.sendOn) ? '<div class="banner bn-info"><span class="dot" style="background:var(--primary)"></span><div><div class="bt">' + fmtInt(c.excl) + ' khách hàng không nhận campaign này vì đã nhận đủ số ưu đãi trong kỳ.</div><p class="sm">Đã chạm trần ưu đãi (' + CAP_TEXT + ') trước khi chốt tập gửi. <button class="lnk" data-go="R-C6">Xem kết quả gửi</button></p></div></div>' : '';
   return crumb([['Campaign', 'R-C1'], [c.name]]) + pageHead(esc(c.name), esc(c.bl) + ' · chạy ' + c.runDate + ' · ' + esc(chText(c)), acts) +
@@ -1313,12 +1385,14 @@ function c2View(s) {
   const vou = sec('Voucher', kr('Điều kiện', esc(wCond(c) || 'Không điều kiện')) + kr('Phần thưởng', esc(wRew(c))) + kr('Tổng lượt', fmtInt(num(v.total))) + kr('Hạn dùng', esc(c.fixed && c.fixed.useRange ? c.fixed.useRange : 'đến ' + v.expiry)) + kr('Nơi dùng', esc(placeText(c).charAt(0).toUpperCase() + placeText(c).slice(1))));
   const msg = sec('Tin nhắn và kênh', kr('Kênh', esc(chText(c))) + kr('Giờ gửi', esc(c.m.date) + ' · ' + esc(c.m.time)) + kr('Thông báo khuyến mại', esc(promoText(c))));
   const z = zaloCount(c);
-  const bud = '<div class="card card-pad mb16"><h3>Chi phí dự kiến</h3>' + rrow('<span class="sm">Chi phí ưu đãi tối đa</span>', '<b>' + money(costOf(c)) + '</b>') + '<div class="xs muted mb8">' + fmtInt(num(v.total)) + ' lượt × tối đa ' + vnd(holdPerUse(c)) + '</div>' +
+  const bstate = { 'Dự kiến': 'Dự kiến, chưa giữ', 'Đã giữ': 'Đã giữ', 'Thực chi': 'Thực chi', 'Đã trả về quỹ': 'Đã trả về quỹ' }[c.budget] || c.budget;
+  const bud = '<div class="card card-pad mb16"><h3>Ngân sách</h3>' + rrow('<span class="sm">Chi phí ưu đãi tối đa</span>', '<b>' + money(costOf(c)) + '</b>') + '<div class="xs muted mb8">' + fmtInt(num(v.total)) + ' lượt × tối đa ' + vnd(holdPerUse(c)) + '</div>' +
+    kr('Quỹ', fundById(c.fund).name) + kr('Trạng thái ngân sách', esc(bstate)) +
     (z ? kr('Phí tin Zalo', 'Khoảng ' + money(zaloFee(z)) + ' · ' + fmtInt(z) + ' tin') : kr('Kênh', esc(chText(c)) + ' · miễn phí')) + '</div>';
   let closed = '';
   if (c.closed) {
     const k = c.closed;
-    closed = '<div class="card card-pad mb16"><h3>Chốt số</h3><div class="sm">' + fmtInt(k.used) + ' lượt dùng' + (k.refunds ? ' − ' + k.refunds + ' lượt có giao dịch bị hoàn = ' + fmtInt(k.used - k.refunds) + ' lượt' : '') + ' × ' + money(k.per || perUse(c)) + ' = thực chi ' + money(k.actual) + ' · so với dự kiến ' + (k.dev >= 0 ? '+' : '') + pct1(k.dev) + (Math.abs(k.dev) > 0.2 ? ' ' + tag('lệch quá 20%', 't-warn') : '') + '</div></div>';
+    closed = '<div class="card card-pad mb16"><h3>Chốt số</h3><div class="sm">' + fmtInt(k.used) + ' lượt dùng' + (k.refunds ? ' − ' + k.refunds + ' lượt có giao dịch bị hoàn = ' + fmtInt(k.used - k.refunds) + ' lượt' : '') + ' × ' + money(k.per || perUse(c)) + ' = thực chi ' + money(k.actual) + ' · so với dự kiến ' + (k.dev >= 0 ? '+' : '') + pct1(k.dev) + (Math.abs(k.dev) > 0.2 ? ' ' + tag('lệch quá 20%', 't-warn') : '') + (k.back ? ' · trả ' + money(k.back) + ' về quỹ' : ' · vượt phần đã giữ ' + money(k.actual - k.held)) + '</div></div>';
   }
   const showProg = !['Nháp', 'Chưa tạo', 'Đã huỷ'].includes(c.status);
   return crumb([['Campaign', 'R-C1'], [c.name]]) + pageHead(esc(c.name), esc(c.bl) + ' · chạy ' + c.runDate + ' · ' + esc(chText(c)), acts) +
@@ -1374,13 +1448,13 @@ def('R-C4', { name: 'Hộp thoại tạm dừng campaign', flow: 'f5', roles: ['
 
 /* ---------- R-C5 huỷ trước giờ chạy ---------- */
 ACT.cancelCamp = () => {
-  const c = S.camp; c.status = 'Đã huỷ';
-  log(S.today + ' · ' + ROLES[S.role].name + ' huỷ trước giờ chạy' + (S.cancelReason ? ': ' + S.cancelReason : ''));
-  toast('Đã huỷ campaign.'); go('R-C2');
+  const c = S.camp; const amt = costOf(c); c.status = 'Đã huỷ'; c.budget = 'Đã trả về quỹ';
+  log(S.today + ' · ' + ROLES[S.role].name + ' huỷ trước giờ chạy, trả ' + money(amt) + ' về ' + fundById(c.fund).name + (S.cancelReason ? ': ' + S.cancelReason : ''));
+  toast('Đã huỷ campaign. Trả ' + money(amt) + ' về ' + fundById(c.fund).name + '.'); go('R-C2');
 };
 def('R-C5', { name: 'Huỷ campaign trước giờ chạy', flow: 'f5', roles: ['manager'], role: 'manager', nav: 'camp', bfOnly: true,
   snap: () => snap('approved'),
-  view: (s) => ({ html: c2View(s), overlay: s.camp.status === 'Đã duyệt' ? '<div class="ov"></div><div class="mdl"><div class="mdl-h"><h2>Huỷ campaign trước giờ chạy?</h2></div><div class="mdl-b"><p class="muted">Campaign ' + esc(s.camp.name) + ' chưa chạy; campaign chuyển Đã huỷ và không gửi tin. Muốn chạy lại thì tạo campaign mới.</p><div class="fld"><label>Lý do huỷ</label><textarea class="ta" data-model="cancelReason" placeholder="Không bắt buộc">' + esc(s.cancelReason || '') + '</textarea></div></div><div class="mdl-f"><button class="btn btn-s" data-go="R-C2">Không huỷ</button><button class="btn btn-d" data-act="cancelCamp">Huỷ campaign</button></div></div>' : '' }) });
+  view: (s) => ({ html: c2View(s), overlay: s.camp.status === 'Đã duyệt' ? '<div class="ov"></div><div class="mdl"><div class="mdl-h"><h2>Huỷ campaign trước giờ chạy?</h2></div><div class="mdl-b"><p class="muted">Campaign ' + esc(s.camp.name) + ' chưa chạy. ' + money(costOf(s.camp)) + ' đang giữ trả về ' + fundById(s.camp.fund).name + '; campaign chuyển Đã huỷ và không gửi tin. Muốn chạy lại thì tạo campaign mới.</p><div class="fld"><label>Lý do huỷ</label><textarea class="ta" data-model="cancelReason" placeholder="Không bắt buộc">' + esc(s.cancelReason || '') + '</textarea></div></div><div class="mdl-f"><button class="btn btn-s" data-go="R-C2">Không huỷ</button><button class="btn btn-d" data-act="cancelCamp">Huỷ campaign</button></div></div>' : '' }) });
 
 /* ---------- R-C6 kết quả gửi và phân xử trần ưu đãi ---------- */
 function c6View(s) {
@@ -1408,6 +1482,50 @@ function c6View(s) {
 }
 def('R-C6', { name: 'Kết quả gửi và phân xử trần ưu đãi', flow: 'f5', roles: ['admin', 'manager'], role: 'manager', nav: 'camp',
   snap: () => snap('running'), view: c6View });
+
+/* ================= Quỹ và ngân sách (R-F1, R-F2): Finance HO nhập hạn mức quý và xem số dư, không duyệt ================= */
+def('R-F1', {
+  name: 'Quỹ và ngân sách', flow: 'f6', roles: ['finance'], role: 'finance', nav: 'quy',
+  snap: () => snap('approved'),
+  view: (s) => {
+    const c = s.camps.bf; const alerts = [];
+    s.funds.forEach((f) => { if (avail(f) < f.limit * 0.2) alerts.push(['bn-warn', 'var(--warning)', f.name + ' còn dưới 20% hạn mức quý', 'Còn khả dụng ' + money(avail(f) * 1e6) + ' trên hạn mức ' + money(f.limit * 1e6) + '.']); });
+    if (c.soldout && ['Đang chạy', 'Tạm dừng'].includes(c.status)) alerts.push(['bn-err', 'var(--error)', 'Campaign ' + c.name + ' đã hết lượt dùng', 'Tại quầy, lượt tiếp theo nhận "Ưu đãi này đã hết suất." Hệ thống ngừng phát voucher của campaign này.']);
+    else if (c.warn80 && ['Đang chạy', 'Tạm dừng'].includes(c.status)) alerts.push(['bn-warn', 'var(--warning)', 'Campaign ' + c.name + ' đã dùng 80% tổng lượt.', 'Đã dùng ' + fmtInt(c.used) + '/' + fmtInt(totalUses(c)) + ' lượt. Finance HO và BL Manager nhận cảnh báo.']);
+    if (c.closed && c.closed.dev > 0.2) alerts.push(['bn-warn', 'var(--warning)', 'Chi phí thực vượt dự kiến quá 20%', c.name + ': thực chi ' + money(c.closed.actual) + ', lệch +' + pct1(c.closed.dev) + ' so với dự kiến.']);
+    const al = alerts.map((a) => '<div class="banner ' + a[0] + '"><span class="dot" style="background:' + a[1] + '"></span><div><div class="bt">' + esc(a[2]) + '</div><p class="sm">' + a[3] + '</p></div></div>').join('');
+    const fr = s.funds.map((f) => { const av = avail(f); const pend = pendingM(f); const low = av < f.limit * 0.2; return '<tr><td>' + f.name + '</td><td class="num">' + tr(f.limit, 2) + '</td><td class="num">' + tr(spentNow(f), 2) + '</td><td class="num">' + tr(reserved(f), 2) + '</td><td class="num">' + (pend ? tr(pend, 2) : '—') + '</td><td class="num">' + tr(av, 2) + '</td><td style="width:140px"><div class="prog-line"><span style="width:' + Math.max(0, av / f.limit * 100).toFixed(1) + '%;' + (low ? 'background:var(--warning)' : '') + '"></span></div><div class="xs muted">' + pct1(av / f.limit) + ' còn lại</div></td></tr>'; }).join('');
+    const campRowF = (x) => '<tr><td>' + esc(x.name) + '</td><td>' + x.bl + '</td><td>' + fundById(x.fund).name + '</td><td>' + tag(x.budget, x.budget === 'Đã giữ' ? 't-info' : 't-neu') + '</td><td class="num">' + tr(costM(x), 2) + '</td><td class="num">' + (x.budget === 'Đã giữ' ? tr(costM(x), 2) : '—') + '</td><td class="num">—</td><td class="num">—</td><td>' + tag(x.status) + '</td></tr>';
+    const bfRow = c.status === 'Chưa tạo' ? '' : '<tr><td>' + esc(c.name) + '</td><td>Tiktak</td><td>' + fundById(c.fund).name + '</td><td>' + tag(c.budget, c.budget === 'Đã giữ' ? 't-info' : (c.budget === 'Thực chi' ? 't-ok' : 't-neu')) + '</td><td class="num">' + tr(costM(c), 2) + '</td><td class="num">' + (c.budget === 'Đã giữ' ? tr(costM(c), 2) : '—') + '</td><td class="num">' + (c.closed ? tr(c.closed.actual / 1e6, 2) : '—') + '</td><td class="num">' + (RUNNING.includes(c.status) ? fmtInt(c.used) + '/' + fmtInt(totalUses(c)) : '—') + '</td><td>' + tag(c.status) + '</td></tr>';
+    const stat = (n, b, q, lv, dk, giu, thuc, st) => '<tr><td>' + n + '</td><td>' + b + '</td><td>' + q + '</td><td>' + tag(lv, lv === 'Thực chi' ? 't-ok' : 't-neu') + '</td><td class="num">' + dk + '</td><td class="num">' + giu + '</td><td class="num">' + thuc + '</td><td class="num">—</td><td>' + tag(st) + '</td></tr>';
+    return crumb([['Quỹ và ngân sách']]) +
+      pageHead('Quỹ và ngân sách — Q4/2026', 'Số dư từng quỹ theo hạn mức quý. Ngân sách campaign đi qua ba mức Dự kiến, Đã giữ, Thực chi; sổ kế toán của TCKT vẫn là sổ chính.', '<button class="btn btn-p" data-go="R-F2">Hạn mức quỹ theo quý</button>') + al +
+      '<table class="tbl mb16"><thead><tr><th>Quỹ</th><th class="num">Hạn mức quý</th><th class="num">Thực chi</th><th class="num">Đã giữ</th><th class="num">Dự kiến (đang duyệt)</th><th class="num">Còn khả dụng</th><th>Còn lại</th></tr></thead><tbody>' + fr + '</tbody></table>' +
+      '<h3 style="font-size:15px;margin:20px 0 10px">Ngân sách từng campaign</h3><table class="tbl"><thead><tr><th>Campaign</th><th>Đơn vị</th><th>Quỹ</th><th>Mức</th><th class="num">Dự kiến</th><th class="num">Đã giữ</th><th class="num">Thực chi</th><th class="num">Lượt dùng</th><th>Trạng thái</th></tr></thead><tbody>' +
+      stat('Halloween Weekend', 'Tiktak', 'Quỹ MKT Tiktak', 'Thực chi', '45 tr', '—', '38 tr', 'Đã chốt số') + stat('Back-to-Work T10', 'Tiktak', 'Quỹ MKT Tiktak', 'Thực chi', '32 tr', '—', '45 tr', 'Đã chốt số') + bfRow + campRowF(s.camps.noel) +
+      '</tbody></table><div class="tbl-note">Dự kiến: khi gửi duyệt, chưa trừ quỹ. Đã giữ: khi BL Manager duyệt xong, trừ vào số dư khả dụng. Thực chi: sau khi chốt số, phần giữ thừa trả về quỹ. Huỷ trước giờ chạy thì phần đang giữ trả về quỹ.</div>';
+  },
+});
+
+/* ---------- R-F2 hạn mức quỹ theo quý ---------- */
+def('R-F2', {
+  name: 'Finance HO nhập hạn mức quỹ theo quý', flow: 'f6', roles: ['finance'], role: 'finance', nav: 'hanmuc',
+  snap: () => snap('approved'),
+  view: (s) => {
+    const q = s.nextQuarter; const ok = s.funds.every((f) => num(q[f.id]) > 0);
+    const cur = s.funds.map((f) => '<tr><td>' + f.name + '</td><td class="num">' + money(f.limit * 1e6) + '</td><td class="num">' + money(avail(f) * 1e6) + '</td></tr>').join('');
+    const form = s.ui.f2saved
+      ? '<table class="tbl"><thead><tr><th>Quỹ</th><th class="num">Hạn mức Q1/2027</th></tr></thead><tbody>' + s.funds.map((f) => '<tr><td>' + f.name + '</td><td class="num">' + money(num(q[f.id])) + '</td></tr>').join('') + '</tbody></table><p class="sm muted mt8">Đã lưu ' + s.today + ' · Finance HO. Áp dụng từ 01/01/2027.</p><button class="btn btn-s btn-sm" data-act="f2edit">Sửa hạn mức Q1/2027</button>'
+      : s.funds.map((f) => '<div class="fld"><label>' + f.name + ' (đồng) <span class="req">*</span></label><input class="inp" data-model="nextQuarter.' + f.id + '" data-rerender="1" placeholder="Ví dụ: 500.000.000" value="' + esc(q[f.id]) + '"></div>').join('') +
+        '<button class="btn btn-p" data-act="f2save"' + (ok ? '' : ' disabled') + '>Lưu hạn mức Q1/2027</button>';
+    return crumb([['Quỹ và ngân sách', 'R-F1'], ['Hạn mức quỹ theo quý']]) +
+      pageHead('Hạn mức quỹ theo quý', 'Finance HO nhập hạn mức từng quỹ trước khi quý bắt đầu, theo số TCKT đã cấp; hệ thống trừ dần theo ngân sách campaign đã duyệt và thực chi.') +
+      '<div class="grid2"><div class="card card-pad"><h3>Q4/2026 · đang áp dụng</h3><table class="tbl"><thead><tr><th>Quỹ</th><th class="num">Hạn mức</th><th class="num">Còn khả dụng</th></tr></thead><tbody>' + cur + '</tbody></table><p class="sm muted mt8">Quý đang chạy không sửa được hạn mức.</p></div>' +
+      '<div class="card card-pad"><h3>Q1/2027</h3>' + form + '</div></div>';
+  },
+});
+ACT.f2save = () => { S.ui.f2saved = true; toast('Đã lưu hạn mức Q1/2027.', 'ok'); render(); };
+ACT.f2edit = () => { S.ui.f2saved = false; render(); };
 
 /* ================= Báo cáo ================= */
 /* ---------- R-E1 hiệu quả remarketing: chỉ số theo từng campaign và theo kỳ ---------- */
@@ -1459,6 +1577,8 @@ function e1Trend(cur, prev, txt, goodUp) {
   const up = cur > prev, same = Math.abs(cur - prev) < 1e-9;
   return '<br><span class="dlt ' + (same ? '' : (up === goodUp ? 'up' : 'dn')) + '">' + (same ? '=' : up ? '▲' : '▼') + '</span> ' + txt;
 }
+ACT.exportX = () => toast('Bản xem thử không tạo file Excel thật.', 'todo');
+ACT.exportP = () => toast('Bản xem thử không tạo file PDF thật.', 'todo');
 def('R-E1', {
   name: 'Hiệu quả remarketing', flow: 'f7', roles: ['admin', 'manager'], role: 'manager', nav: 'bc',
   snap: () => snap('approved', (s) => { s.today = '21/11/2026'; }),
@@ -1482,23 +1602,141 @@ def('R-E1', {
     const kpis = '<div class="kpis" style="grid-template-columns:repeat(' + tiles.length + ',1fr)">' + tiles.map((x) => '<div class="kpi' + (x[4] ? ' ' + x[4] : '') + '"><div class="kl"><i' + (x[3] ? ' style="background:' + x[3] + '"' : '') + '></i>' + x[0] + '</div><div class="kv2">' + x[1] + '</div><div class="kd">' + x[2] + '</div></div>').join('') + '</div>';
     const sorted = rows.slice().sort((a, b) => (a.closed && b.closed ? b.rev / b.cost - a.rev / a.cost : a.closed ? -1 : b.closed ? 1 : pDate(a.date) - pDate(b.date)));
     const dash = '<span class="muted">—</span>';
+    /* Hạng trong kỳ đã chọn (tháng hoặc quý): chỉ campaign đã chốt số, theo doanh thu / chi phí */
+    const rank = {}; sorted.filter((r) => r.closed).forEach((r, i) => { rank[r.id] = i + 1; });
+    const rk = (r) => '<td class="num">' + (rank[r.id] ? rank[r.id] : dash) + '</td>';
     const canGo = (r) => SCR[r.go.split('|')[1]].roles.includes(s.role);   /* vai không mở được màn đích thì dòng không bấm được */
-    const tbl = rows.length ? '<table class="tbl"><thead><tr><th>Campaign</th><th>Ngày gửi</th><th class="num">Gửi</th><th class="num">Dùng</th><th class="num">Tỷ lệ</th><th class="num">Doanh thu</th><th class="num">Chi phí</th><th class="num">Doanh thu / chi phí</th><th>Trạng thái</th></tr></thead><tbody>' +
-      sorted.map((r) => (canGo(r) ? '<tr class="clk" data-act="openCampAt" data-arg="' + r.go + '" title="Mở ' + esc(r.name) + '"><td><span class="lnk">' + esc(r.name) + '</span>' : '<tr><td>' + esc(r.name)) + '</td><td>' + r.date.slice(0, 5) + '</td>' +
+    const tbl = rows.length ? '<table class="tbl"><thead><tr><th class="num">Hạng</th><th>Campaign</th><th>Ngày gửi</th><th class="num">Gửi</th><th class="num">Dùng</th><th class="num">Tỷ lệ</th><th class="num">Doanh thu</th><th class="num">Chi phí</th><th class="num">Doanh thu / chi phí</th><th>Trạng thái</th></tr></thead><tbody>' +
+      sorted.map((r) => (canGo(r) ? '<tr class="clk" data-act="openCampAt" data-arg="' + r.go + '" title="Mở ' + esc(r.name) + '">' + rk(r) + '<td><span class="lnk">' + esc(r.name) + '</span>' : '<tr>' + rk(r) + '<td>' + esc(r.name)) + '</td><td>' + r.date.slice(0, 5) + '</td>' +
         '<td class="num">' + (r.sent ? fmtInt(r.sent) : dash) + '</td><td class="num">' + (r.sent ? fmtInt(r.used) : dash) + '</td><td class="num">' + (r.sent ? pct1(r.used / r.sent) : dash) + '</td>' +
         '<td class="num">' + (r.closed ? tr(r.rev, 1) : dash) + '</td><td class="num">' + (r.closed ? tr(r.cost, 1) : dash) + '</td>' +
         '<td class="num">' + (r.closed ? '<b class="' + (r.rev / r.cost < 1 ? 'roi-lo' : '') + '">' + xRoi(r.rev / r.cost) + '</b>' : dash) + '</td><td>' + tag(r.status) + '</td></tr>').join('') +
-      '</tbody></table><div class="tbl-note">Xếp theo doanh thu / chi phí, campaign chưa chốt số ở cuối. Doanh thu = tổng các hoá đơn có dùng ưu đãi của campaign; chi phí = chi phí ưu đãi thực. Doanh thu và chi phí có sau khi chốt số, 7 ngày sau khi voucher hết hạn. Doanh thu / chi phí dưới 1x (chữ đỏ): doanh thu thấp hơn chi phí ưu đãi.</div>'
+      '</tbody></table><div class="tbl-note">Hạng xếp theo doanh thu / chi phí trong kỳ đã chọn ở ô Kỳ báo cáo (tháng hoặc quý); campaign chưa chốt số chưa có hạng, ở cuối bảng. Doanh thu = tổng các hoá đơn có dùng ưu đãi của campaign; chi phí = chi phí ưu đãi thực. Doanh thu và chi phí có sau khi chốt số, 7 ngày sau khi voucher hết hạn. Doanh thu / chi phí dưới 1x (chữ đỏ): doanh thu thấp hơn chi phí ưu đãi.</div>'
       : '<div class="card card-pad" style="text-align:center;padding:40px 16px"><b>Chưa có campaign nào gửi trong ' + perLbl.toLowerCase() + '</b><p class="sm muted" style="margin:6px 0 0">Chọn kỳ khác ở ô Kỳ báo cáo.</p></div>';
     const perSel = '<label class="sm muted" style="align-self:center">Kỳ báo cáo</label><select class="sel" style="width:160px" data-model="ui.e1p" data-rerender="1">' + E1_PERIODS.map((p) => '<option value="' + p[0] + '"' + (p[0] === per ? ' selected' : '') + '>' + p[1] + '</option>').join('') + '</select>';
-    return crumb([['Báo cáo'], ['Hiệu quả campaign']]) + pageHead('Hiệu quả remarketing', 'Kết quả các campaign của đơn vị Tiktak, tính theo ngày gửi. Bấm một campaign để xem chi tiết.', perSel) + fresh('Số liệu cập nhật lúc 09:00 · ' + s.today) +
+    return crumb([['Báo cáo'], ['Hiệu quả campaign']]) + pageHead('Hiệu quả remarketing', 'Kết quả các campaign của đơn vị Tiktak, tính theo ngày gửi. Bấm một campaign để xem chi tiết.', perSel + '<button class="btn btn-s" data-act="exportX">Xuất Excel</button><button class="btn btn-s" data-act="exportP">Xuất PDF</button>') + fresh('Số liệu cập nhật lúc 09:00 · ' + s.today) +
       kpis + tbl;
   },
 });
 
+/* ================= Membership trên web Re-MKT: danh mục đổi điểm (R-K1, R-K2) ================= */
+/* BL Admin soạn ưu đãi đổi điểm, BL Manager duyệt và cho hiện trên app Membership */
+const memUnit = (s) => s.memUnit || 'Tiktak';
+function memState() {
+  const o = (x) => Object.assign({ pct: '', cap: '', amount: '', minOrder: '', gift: '', giftValue: '', per: '1', days: '30', from: '01/10/2026', to: '31/12/2026', redeemed: 0, used: 0, sentAt: '', img: x.id + '.jpg' }, x);
+  return {
+    offers: [
+      o({ id: 'ly', bl: 'Kite', name: '1 ly Kite miễn phí (size M)', form: 'gift', gift: '1 ly size M', giftValue: '40.000', pts: '20.000', total: '30', redeemed: 18, used: 15, place: 'Kite, mọi cửa hàng', status: 'Đang hiện', by: 'BL Manager Kite · 29/09/2026' }),
+      o({ id: 'g30', bl: 'Kite', name: 'Giảm 30.000đ hoá đơn từ 80.000đ', form: 'amount', amount: '30.000', minOrder: '80.000', pts: '30.000', total: '500', redeemed: 404, used: 380, place: 'Kite, mọi cửa hàng', status: 'Đang hiện', by: 'BL Manager Kite · 29/09/2026' }),
+      o({ id: 'banh', bl: 'Kite', name: 'Bánh ngọt kèm đồ uống', form: 'gift', gift: '1 bánh ngọt kèm đồ uống', giftValue: '25.000', pts: '15.000', total: '300', place: 'Kite, mọi cửa hàng', status: 'Chờ BL Manager', by: 'BL Admin Kite · 27/10/2026', sentAt: '27/10/2026' }),
+      o({ id: 'lygiu', bl: 'Kite', name: 'Ly giữ nhiệt Kite', form: 'gift', gift: '1 ly giữ nhiệt', giftValue: '120.000', pts: '90.000', total: '10', redeemed: 10, used: 9, place: 'Kite, mọi cửa hàng', status: 'Hết suất', by: 'BL Manager Kite · 29/09/2026' }),
+      o({ id: 'tiktakday', bl: 'Tiktak', name: '1 ngày làm việc tại Tiktak', form: 'gift', gift: '1 ngày làm việc', giftValue: '250.000', pts: '200.000', total: '30', redeemed: 10, used: 7, place: 'Tiktak, mọi cơ sở', status: 'Đang hiện', by: 'BL Manager Tiktak · 28/09/2026' }),
+      o({ id: 'hop', bl: 'Tiktak', name: '1 giờ phòng họp nhỏ', form: 'gift', gift: '1 giờ phòng họp nhỏ', giftValue: '150.000', pts: '120.000', total: '20', redeemed: 5, used: 3, place: 'Tiktak, mọi cơ sở', status: 'Đang hiện', by: 'BL Manager Tiktak · 28/09/2026' }),
+      o({ id: 'goi20', bl: 'Tiktak', name: 'Giảm 20% gói tháng', form: 'pct', pct: '20', cap: '500.000', pts: '300.000', total: '10', from: '', place: 'Tiktak, mọi cơ sở', status: 'Nháp', by: 'BL Admin Tiktak · 27/10/2026', img: '' }),
+      o({ id: 'ngay100', bl: 'Tiktak', name: 'Giảm 100.000đ thuê chỗ theo ngày', form: 'amount', amount: '100.000', minOrder: '200.000', pts: '80.000', total: '25', redeemed: 25, used: 22, place: 'Tiktak, mọi cơ sở', status: 'Hết suất', by: 'BL Manager Tiktak · 28/09/2026' }),
+    ],
+    draft: null,
+  };
+}
+const K_ST = { 'Nháp': 't-neu', 'Chờ BL Manager': 't-warn', 'Đang hiện': 't-ok', 'Hết suất': 't-neu', 'Đã ẩn': 't-neu' };
+const K_FORMS = [['pct', 'Giảm %'], ['amount', 'Giảm số tiền'], ['gift', 'Tặng món']];
+function kValue(o) { return o.form === 'pct' ? num(o.cap) : o.form === 'amount' ? num(o.amount) : num(o.giftValue); }
+function kEdit(s, id) { const o = s.mem.offers.find((x) => x.id === id); s.mem.draft = o ? JSON.parse(JSON.stringify(o)) : kBlank(s); }
+function kBlank(s) { const bl = memUnit(s); return { id: '', bl, name: '', form: 'gift', pct: '', cap: '', amount: '', minOrder: '', gift: '', giftValue: '', pts: '', total: '', per: '1', days: '30', from: '', to: '31/03/2027', place: bl + (bl === 'Kite' ? ', mọi cửa hàng' : ', mọi cơ sở'), redeemed: 0, used: 0, status: 'Nháp', by: '', sentAt: '', img: '' }; }
+function kMissing(d) {
+  const m = [];
+  if (!d.name.trim()) m.push('tên ưu đãi');
+  if (d.form === 'pct' && (!(num(d.pct) > 0 && num(d.pct) <= 90) || !num(d.cap))) m.push('mức giảm và mức giảm tối đa');
+  if (d.form === 'amount' && !num(d.amount)) m.push('số tiền giảm');
+  if (d.form !== 'pct' && !kValue(d)) m.push('giá trị ưu đãi');
+  if (!num(d.pts)) m.push('số điểm cần');
+  if (!num(d.total)) m.push('tổng số suất');
+  if (!num(d.days)) m.push('hạn dùng voucher');
+  if (!d.img) m.push('ảnh ưu đãi');
+  return m;
+}
+def('R-K1', {
+  name: 'Danh mục đổi điểm của đơn vị', flow: 'f8', roles: ['admin', 'manager'], role: 'admin', nav: 'mem-dm', unit: (s) => memUnit(s),
+  snap: () => snap('approved', (s) => { s.today = '28/10/2026'; s.memUnit = 'Kite'; }),
+  view: (s) => {
+    const bl = memUnit(s);
+    const list = s.mem.offers.filter((o) => o.bl === bl);
+    const tbl = '<table class="tbl"><thead><tr><th>Ưu đãi</th><th class="num">Số điểm</th><th>Suất còn</th><th>Ngừng hiện từ</th><th>Trạng thái</th></tr></thead><tbody>' +
+      list.map((o) => { const left = num(o.total) - o.redeemed; const low = o.status === 'Đang hiện' && left <= num(o.total) * 0.2;
+        return '<tr class="clk" data-act="kOpen" data-arg="' + o.id + '"><td><b style="font-weight:500">' + esc(o.name) + '</b><div class="xs muted">Hạn voucher ' + fmtInt(num(o.days)) + ' ngày</div></td>' +
+        '<td class="num">' + fmtInt(num(o.pts)) + '</td><td>' + fmtInt(left) + ' / ' + fmtInt(num(o.total)) + (low ? '<div class="xs" style="color:var(--error-ink)">Còn dưới 20%</div>' : '') + '</td><td>' + esc(o.to || '—') + '</td><td>' + tag(o.status, K_ST[o.status]) + '</td></tr>'; }).join('') +
+      '</tbody></table>';
+    return crumb([['Membership'], ['Danh mục đổi điểm']]) +
+      pageHead('Danh mục đổi điểm · ' + bl, 'Khách dùng điểm đổi lấy voucher trên app Membership. BL Admin soạn, BL Manager duyệt rồi ưu đãi mới hiện trên app.', '<button class="btn btn-p" data-act="kNew">Tạo ưu đãi</button>') + tbl;
+  },
+});
+ACT.kOpen = (id) => { kEdit(S, id); go('R-K2'); };
+ACT.kNew = () => { S.mem.draft = kBlank(S); go('R-K2'); };
+function kStatusOf(s, d) { const o = s.mem.offers.find((x) => x.id === d.id); return o ? o.status : 'Nháp'; }
+function k2Seed(s) { if (memUnit(s) !== 'Kite') { kEdit(s, 'goi20'); return; } s.mem.draft = Object.assign(kBlank(s), { name: '1 ly Kite size L miễn phí', form: 'gift', gift: '1 ly size L', giftValue: '45.000', pts: '20.000', total: '400', per: '2', days: '30', to: '31/03/2027', img: 'ly-size-l.jpg' }); }
+def('R-K2', {
+  name: 'Tạo hoặc sửa ưu đãi đổi điểm', flow: 'f8', roles: ['admin', 'manager'], role: 'admin', nav: 'mem-dm', unit: (s) => memUnit(s),
+  snap: () => snap('approved', (s) => { s.today = '28/10/2026'; s.memUnit = 'Kite'; k2Seed(s); }),
+  view: (s) => {
+    if (!s.mem.draft) k2Seed(s);
+    const d = s.mem.draft, st = kStatusOf(s, d), live = ['Đang hiện', 'Hết suất', 'Đã ẩn'].includes(st);
+    const lockAll = s.role === 'admin' && st !== 'Nháp';
+    const lockLive = live && s.role === 'manager';
+    const dis = (k) => (lockAll || (lockLive && k !== 'total' && k !== 'to') ? ' disabled' : '');
+    const inp = (label, k, ph, unit, w) => '<div class="fld"><label>' + label + '</label><div class="row" style="gap:8px"><input class="inp" style="' + (w ? 'max-width:' + w + 'px' : '') + '" data-model="mem.draft.' + k + '" data-rerender="1" placeholder="' + (ph || '') + '" value="' + esc(d[k]) + '"' + dis(k) + '>' + (unit ? '<span class="sm muted">' + unit + '</span>' : '') + '</div></div>';
+    const formSel = '<div class="fld"><label>Hình thức *</label><select class="sel" data-model="mem.draft.form" data-rerender="1"' + dis('form') + '>' + K_FORMS.map((x) => '<option value="' + x[0] + '"' + (d.form === x[0] ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select></div>';
+    const valFld = d.form === 'pct' ? '<div class="grid2" style="gap:0 12px">' + inp('Mức giảm *', 'pct', '20', '%', 120) + inp('Giảm tối đa *', 'cap', '500.000', 'đ', 160) + '</div>'
+      : (d.form === 'amount' ? '<div class="grid2" style="gap:0 12px">' + inp('Số tiền giảm *', 'amount', '30.000', 'đ', 160) + inp('Đơn tối thiểu', 'minOrder', '80.000', 'đ', 160) + '</div>' : '');
+    const miss = kMissing(d), val = kValue(d), under = d.redeemed > 0 && num(d.total) < d.redeemed;
+    const img = '<div class="fld"><label>Ảnh ưu đãi *</label><div class="row" style="gap:8px"><button class="btn btn-s btn-sm" data-act="kImg"' + dis('img') + '>' + (d.img ? 'Đổi ảnh' : 'Chọn ảnh') + '</button><span class="sm' + (d.img ? '' : ' muted') + '">' + esc(d.img || 'Chưa chọn ảnh') + '</span></div></div>';
+    const form = '<div class="card card-pad"><h3>Ưu đãi</h3>' + formSel + inp('Tên ưu đãi *', 'name', 'Tên khách thấy trên app') + valFld +
+      '<div class="row" style="gap:16px;align-items:flex-start">' + (d.form === 'gift' ? inp('Giá trị ưu đãi *', 'giftValue', '45.000', 'đ', 120) : '') + inp('Số điểm cần *', 'pts', '20.000', 'điểm', 120) + '</div>' +
+      '<div class="row" style="gap:16px;align-items:flex-start">' + inp('Tổng số suất *', 'total', '400', '', 120) + inp('Mỗi thành viên đổi tối đa', 'per', '2', 'lần', 120) + '</div>' +
+      '<div class="row" style="gap:16px;align-items:flex-start">' + inp('Hạn dùng voucher *', 'days', '30', 'ngày sau khi đổi', 70) + inp('Ngừng hiện từ', 'to', 'dd/mm/yyyy', '', 140) + '</div>' + img + '</div>';
+    const side = '<div class="card card-pad"><h3>Xem trước trên app</h3><div class="ofc"><div class="art">' + (d.img ? IC.gift : '<span class="xs">Chưa có ảnh</span>') + '</div><div class="ofb"><div class="xs muted">' + esc(d.place || d.bl) + '</div><b style="font-weight:500">' + esc(d.name || 'Tên ưu đãi') + '</b><div class="pts" style="margin-top:6px">' + (num(d.pts) ? fmtInt(num(d.pts)) : '—') + ' điểm</div><div class="xs muted" style="margin-top:4px">Còn ' + fmtInt(Math.max(0, num(d.total) - d.redeemed)) + ' suất · dùng trong ' + fmtInt(num(d.days)) + ' ngày sau khi đổi</div></div></div>' +
+      (under ? '<div class="errt">Tổng số suất không được nhỏ hơn số khách đã đổi (' + fmtInt(d.redeemed) + ').</div>' : '') +
+      (num(d.pts) > val && val ? '<div class="help">Số điểm cần lớn hơn giá trị ưu đãi: khách đổi không có lợi, cân nhắc giảm số điểm.</div>' : '') +
+      '<div class="xs muted mt8"><a href="' + MEM_URL + '#M6" target="_blank" rel="noopener">Xem thẻ ưu đãi trên app (M6)</a></div></div>';
+    const ok = !miss.length && !under;
+    const B = (cls, act, t, en) => '<button class="btn ' + cls + '" data-act="' + act + '"' + (en === false ? ' disabled' : '') + '>' + t + '</button>';
+    let acts = ''; let info = '';
+    if (s.role === 'admin') {
+      if (st === 'Nháp') acts += B('btn-s', 'kSave', 'Lưu nháp', !!d.name.trim()) + B('btn-p', 'kSend', 'Gửi BL Manager duyệt', ok);
+      else if (st === 'Chờ BL Manager') { acts += B('btn-s', 'kRecall', 'Rút về sửa'); info = 'Đang chờ BL Manager duyệt và cho hiện trên app. Rút về sửa thì ưu đãi về Nháp.'; }
+      else info = 'Ưu đãi đã ' + (st === 'Đã ẩn' ? 'ẩn' : 'lên app') + ': chỉ BL Manager sửa số suất, ngày ngừng hiện hoặc ẩn.';
+    } else {
+      if (st === 'Nháp' || st === 'Chờ BL Manager') acts += (st === 'Chờ BL Manager' ? B('btn-s', 'kBack', 'Trả về BL Admin') : '') + B('btn-s', 'kSave', 'Lưu', !!d.name.trim()) + B('btn-p', 'kPublish', 'Cho hiện trên app', ok);
+      else if (st === 'Đã ẩn') acts += B('btn-p', 'kPublish', 'Cho hiện lại', ok);
+      else { acts += B('btn-s', 'kHide', 'Ẩn khỏi app') + B('btn-p', 'kSave', 'Lưu thay đổi', ok); info = 'Ưu đãi đang trên app: chỉ sửa được tổng số suất và ngày ngừng hiện.'; }
+    }
+    return crumb([['Membership'], ['Danh mục đổi điểm', 'R-K1'], [d.id ? d.name : 'Tạo ưu đãi']]) +
+      pageHead(d.id ? esc(d.name) : 'Tạo ưu đãi đổi điểm', d.id ? tag(st, K_ST[st]) + ' &nbsp;' + esc(d.by) : 'BL Admin soạn, BL Manager duyệt và cho hiện trên app.') +
+      (info ? '<div class="banner bn-info"><span class="dot" style="background:var(--primary)"></span><div><p class="sm" style="margin:0">' + info + '</p></div></div>' : '') +
+      '<div class="wiz" style="grid-template-columns:1fr 400px"><div>' + form + (miss.length && !lockAll ? '<p class="help">Còn thiếu: ' + miss.join(', ') + '.</p>' : '') + '</div><div>' + side + '<div class="wiz-foot" style="margin-top:16px">' + acts + '</div></div></div>';
+  },
+});
+function kCommit(status, msg) {
+  const d = JSON.parse(JSON.stringify(S.mem.draft));
+  if (!d.id) d.id = 'k' + (S.mem.offers.length + 1);
+  if (status === 'Đang hiện' && num(d.total) <= d.redeemed) status = 'Hết suất';
+  if (status === 'Đang hiện' && !d.from) d.from = S.today;
+  if (status === 'Chờ BL Manager') d.sentAt = S.today;
+  d.status = status; d.by = ROLES[S.role].name + ' ' + d.bl + ' · ' + S.today;
+  const i = S.mem.offers.findIndex((o) => o.id === d.id);
+  if (i >= 0) S.mem.offers[i] = d; else S.mem.offers.unshift(d);
+  S.mem.draft = null; toast(msg, 'ok'); go('R-K1');
+}
+ACT.kImg = () => { const d = S.mem.draft; d.img = (d.id || 'uu-dai-moi') + '.jpg'; toast('Đã chọn ảnh ' + d.img + '.'); render(); };
+ACT.kSave = () => { const st = kStatusOf(S, S.mem.draft); kCommit(st === 'Hết suất' ? 'Đang hiện' : st, 'Đã lưu ưu đãi đổi điểm.'); };
+ACT.kSend = () => kCommit('Chờ BL Manager', 'Đã gửi BL Manager duyệt. Ưu đãi hiện trên app sau khi BL Manager cho hiện.');
+ACT.kRecall = () => kCommit('Nháp', 'Đã rút về Nháp để sửa.');
+ACT.kBack = () => kCommit('Nháp', 'Đã trả về BL Admin.');
+ACT.kPublish = () => kCommit('Đang hiện', 'Ưu đãi đã hiện trong danh mục đổi điểm của app Membership.');
+ACT.kHide = () => kCommit('Đã ẩn', 'Đã ẩn khỏi app. Khách đã đổi vẫn dùng voucher đến hạn.');
+
 /* ================= Đăng nhập, vai trò, thông báo (R-L1, R-L2, R-N1) ================= */
 function loginLogo() { return '<div class="lg-logo"><span class="v">V</span>VNG 360 · Re-MKT</div>'; }
-const ALL_ROLES = ['admin', 'manager'];
+const ALL_ROLES = ['admin', 'manager', 'finance'];
 def('R-L1', {
   name: 'Đăng nhập bằng tài khoản công ty', flow: 'f1', bare: true, roles: ALL_ROLES, role: 'admin', nav: '',
   snap: () => snap('slot'),
@@ -1512,7 +1750,7 @@ def('R-L2', {
   name: 'Tài khoản chưa có vai trò ở Re-MKT', flow: 'f1', bare: true, roles: ALL_ROLES, role: 'admin', nav: '',
   snap: () => snap('slot'),
   view: () => '<div class="login"><div class="lg-ic">' + IC.lock + '</div><h1>Tài khoản chưa có vai trò ở Re-MKT</h1><p>Tài khoản <b>minh.tran@vngroup.vn</b> đã đăng nhập được nhưng chưa được cấp vai trò nào ở web Re-MKT nên chưa dùng được.</p>' +
-    '<div class="card card-pad mb16" style="background:var(--bg-subtle)"><div class="b mb8">Nhờ ai cấp vai trò</div><div class="sm">Vai trò Re-MKT (BL Admin, BL Manager) được cấp ở CRM Hub, mục Người dùng và quyền.</div></div>' +
+    '<div class="card card-pad mb16" style="background:var(--bg-subtle)"><div class="b mb8">Nhờ ai cấp vai trò</div><div class="sm">Vai trò Re-MKT (BL Admin, BL Manager, Finance HO) được cấp ở CRM Hub, mục Người dùng và quyền.</div></div>' +
     '<a class="btn btn-p" href="' + CRM_URL + '#D1" target="_blank" rel="noopener">Mở CRM Hub · Người dùng và quyền</a><button class="btn btn-s mt12" data-go="R-L1">Đăng nhập bằng tài khoản khác</button></div>',
 });
 
@@ -1524,10 +1762,13 @@ function notifs(s) {
   if (c.status === 'Chờ BL Manager duyệt') add('c-blm', ['manager'], (c.sentAt || s.today) + ' · 16:40', 'BL Admin gửi duyệt ' + c.name, 'Duyệt Tập KH và Nội dung trong 2 ngày làm việc.', 'R-B1');
   if (c.returned) add('c-ret', ['admin'], c.returned.date + ' · 11:30', c.returned.by + ' trả ' + c.name + ' về Nháp', c.returned.reason || 'Xem lý do ở chi tiết campaign.', 'R-C2');
   if (c.appr.blm && after.includes(c.status)) add('c-ok', ['admin'], c.appr.blm + ' · 14:05', c.name + ' đã được duyệt', 'Hệ thống tự gửi lúc ' + c.m.time + ' · ' + c.m.date + '.', 'R-C2');
-  if (c.warn80 && !c.soldout) add('c-80', ['admin', 'manager'], s.today + ' · 15:00', c.name + ' đã dùng 80% tổng lượt', 'Đã dùng ' + fmtInt(c.used) + '/' + fmtInt(totalUses(c)) + ' lượt.', 'R-C3');
-  if (c.soldout) add('c-100', ['admin', 'manager'], s.today + ' · 17:00', c.name + ' đã dùng hết lượt', 'Tại quầy, lượt tiếp theo nhận “Ưu đãi này đã hết suất.”', 'R-C3');
+  const lt = s.role === 'finance' ? 'R-F1' : 'R-C3';
+  if (c.warn80 && !c.soldout) add('c-80', ['admin', 'manager', 'finance'], s.today + ' · 15:00', c.name + ' đã dùng 80% tổng lượt', 'Đã dùng ' + fmtInt(c.used) + '/' + fmtInt(totalUses(c)) + ' lượt.', lt);
+  if (c.soldout) add('c-100', ['admin', 'manager', 'finance'], s.today + ' · 17:00', c.name + ' đã dùng hết lượt', 'Tại quầy, lượt tiếp theo nhận “Ưu đãi này đã hết suất.”', lt);
   add('btw11', ['admin', 'manager'], '02/11/2026 · 08:00', 'Campaign Tiktak Back-to-Work T11 đã về Nháp', 'Đến ngày chạy 02/11/2026 mà chưa được duyệt. Đổi ngày chạy rồi gửi duyệt lại.', 'R-C1');
   ['dec'].forEach((id) => { const x = s.camps[id]; if (x.status === 'Chờ BL Manager duyệt') add('w-' + id, ['manager'], x.sentAt.slice(0, 10) + ' · 09:30', 'BL Admin gửi duyệt ' + x.name, 'Duyệt Tập KH và Nội dung trong 2 ngày làm việc.', 'R-B1'); });
+  s.funds.forEach((f) => { if (avail(f) < f.limit * 0.2) add('f-' + f.id, ['finance'], s.today + ' · 08:00', f.name + ' còn dưới 20% hạn mức quý', 'Còn khả dụng ' + money(avail(f) * 1e6) + ' trên hạn mức ' + money(f.limit * 1e6) + '.', 'R-F1'); });
+  s.mem.offers.filter((o) => o.bl === memUnit(s) && o.status === 'Chờ BL Manager' && o.sentAt).forEach((o) => add('k-wait-' + o.id, ['manager'], o.sentAt + ' · 10:00', 'BL Admin gửi duyệt ưu đãi đổi điểm', o.name + ': duyệt rồi cho hiện trên app Membership.', 'R-K1'));
   add('m-hw', ['manager'], '14/11/2026 · 00:05', 'Halloween Weekend đã chốt số', 'Doanh thu / chi phí 4,1x; chi phí ưu đãi 38 tr trên dự kiến 45 tr.', 'R-E1');
   return L.sort((a, b) => pDate(b.when) - pDate(a.when));
 }
@@ -1550,7 +1791,7 @@ ACT.ntAll = () => { notifs(S).forEach((n) => { S.read[n.id] = true; }); toast('�
 
 /* ================= Khởi động ================= */
 /* Thứ tự trong danh sách màn: theo nhóm FLOWS, trong nhóm theo thứ tự dưới đây */
-const SL_ORDER = ['R-L1', 'R-L2', 'R-N1', 'R-C1', 'R-D3', 'R-D3b', 'R-D4', 'R-D1', 'R-D2', 'R-D5', 'R-B1', 'R-B2a', 'R-B3', 'R-C2', 'R-C3', 'R-C4', 'R-C5', 'R-C6', 'R-E1'];
+const SL_ORDER = ['R-L1', 'R-L2', 'R-N1', 'R-C1', 'R-D3', 'R-D3b', 'R-D4', 'R-D1', 'R-D2', 'R-D5', 'R-D5b', 'R-B1', 'R-B2a', 'R-B3', 'R-C2', 'R-C3', 'R-C4', 'R-C5', 'R-C6', 'R-F1', 'R-F2', 'R-E1', 'R-K1', 'R-K2'];
 function boot() {
   const key = (id) => { const i = SL_ORDER.indexOf(id); return i < 0 ? 999 : i; };
   ORDER.sort((a, b) => key(a) - key(b));
@@ -1558,7 +1799,7 @@ function boot() {
     '<div class="tb"><span class="tb-brand">Re-MKT<small>bản xem thử · VNG 360 · ' + UPDATED + '</small></span>' +
     '<button id="tbList" title="Danh sách màn">' + IC.list + 'Danh sách màn</button><span class="tb-sep"></span>' +
     '<span class="tb-cur" id="tbCur"></span><span class="tb-date" id="tbDate"></span><span class="tb-sep"></span>' +
-    '<span style="color:var(--tb-muted)">' + IC.user + '</span><select id="tbRole" title="Đổi vai"><option value="admin">BL Admin</option><option value="manager">BL Manager</option></select>' +
+    '<span style="color:var(--tb-muted)">' + IC.user + '</span><select id="tbRole" title="Đổi vai"><option value="admin">BL Admin</option><option value="manager">BL Manager</option><option value="finance">Finance HO</option></select>' +
     '<button id="tbSys" title="Giả lập việc hệ thống tự làm">' + IC.bolt + 'Giả lập hệ thống</button></div>' +
     '<div class="tb-menu" id="tbMenu"></div>' +
     '<div class="sl-back" id="slBack"></div><aside class="sl" id="sl"><div class="sl-head"><b>Danh sách màn</b><button class="lnk" id="slClose">Đóng</button></div><div class="sl-body" id="slBody"></div>' +
