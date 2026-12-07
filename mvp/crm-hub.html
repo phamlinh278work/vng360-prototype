@@ -2154,7 +2154,7 @@ def('T3', {flow:'f7', name:'Chi tiết thành viên app', roleHint:'Manager đơ
 /* ---- T4 thương hiệu trên app ---- */
 const KITE_STORES = [['Nguyễn Trãi', '235 Nguyễn Trãi, Thanh Xuân'], ['Tràng Tiền', '12 Tràng Tiền, Hoàn Kiếm'], ['Lotus', 'Tầng 1 tổ hợp Lotus, Cầu Giấy'], ['Lê Văn Lương', '6 Lê Văn Lương, Thanh Xuân'], ['Trần Duy Hưng', '102 Trần Duy Hưng, Cầu Giấy'], ['Láng Hạ', '45 Láng Hạ, Đống Đa'],
   ['Tràng Thi', '18 Tràng Thi, Hoàn Kiếm'], ['Hồ Gươm', '7 Đinh Tiên Hoàng, Hoàn Kiếm'], ['Nguyễn Du', '60 Nguyễn Du, Hai Bà Trưng'], ['Kim Mã', '120 Kim Mã, Ba Đình'], ['Xuân Thủy', '88 Xuân Thủy, Cầu Giấy'], ['Hoàng Quốc Việt', '30 Hoàng Quốc Việt, Cầu Giấy']];
-const mapUrl = a => 'https://maps.google.com/?q=' + encodeURIComponent(a + ', Hà Nội');
+const mapUrl = a => 'https://maps.google.com/?q=' + encodeURIComponent(/Hà Nội|Hội An|Đà Nẵng|Hồ Chí Minh/.test(a) ? a : a + ', Hà Nội');
 const BRANDS0 = [
   {id:'b1', name:'Kite Coffee', desc:'Chuỗi cà phê của VNGroup, quán đầu tiên mở ở Tràng Tiền năm 2016; nay có 12 cửa hàng ở Hà Nội. Cà phê pha máy, đồ uống theo mùa và bánh nướng mỗi sáng.', cover:'kite-cover.jpg', pts:true, earn:'Tích 2% mọi hoá đơn · dùng điểm', btn:'Chỉ đường', url:'', show:true, upd:'20/10/2026 · Tue Duong',
     stores:KITE_STORES.map(([n, a]) => ({name:'Kite Coffee · ' + n, addr:a, map:mapUrl(a)})),
@@ -2171,7 +2171,25 @@ const BRANDS0 = [
       {name:'Day Pass', img:'tiktak-day-pass.jpg', desc:'Chỗ ngồi tự do cả ngày, 8:00–21:00', price:'150.000 đ / ngày', isNew:false},
       {name:'Phòng họp 6 người', img:'tiktak-phong-hop.jpg', desc:'Màn hình, bảng trắng; đặt theo giờ', price:'250.000 đ / giờ', isNew:false},
       {name:'Chỗ ngồi cố định', img:'tiktak-cho-ngoi-co-dinh.jpg', desc:'Bàn riêng, tủ khoá; gói tháng', price:'3.500.000 đ / tháng', isNew:false},
-      {name:'Văn phòng riêng 4 người', img:'tiktak-van-phong-rieng.jpg', desc:'Phòng khoá riêng cho nhóm, kèm giờ phòng họp', price:'14.000.000 đ / tháng', isNew:true}]}
+      {name:'Văn phòng riêng 4 người', img:'tiktak-van-phong-rieng.jpg', desc:'Phòng khoá riêng cho nhóm, kèm giờ phòng họp', price:'14.000.000 đ / tháng', isNew:true}]},
+  {id:'b3', name:'Sū Retreat & Spa', desc:'Khu nghỉ dưỡng và spa của VNGroup trên cồn Bắp, bên sông Thu Bồn, Hội An. Phòng nghỉ, villa, spa và nhà hàng Việt Lúa.', cover:'', pts:false, earn:'', btn:'Chỉ đường', url:'', show:true, upd:'07/12/2026 · Tue Duong',
+    stores:[['Sū Retreat & Spa', 'Cồn Bắp, Hội An']].map(([n, a]) => ({name:n, addr:a, map:mapUrl(a)})),
+    products:[{name:'Phòng nghỉ và villa', img:'', desc:'Nhìn ra sông Thu Bồn', price:'', isNew:false}, {name:'Sū Spa', img:'', desc:'Trị liệu, massage', price:'', isNew:false}, {name:'Nhà hàng Lúa', img:'', desc:'Ẩm thực Việt trong khu nghỉ dưỡng', price:'', isNew:false}]},
+  {id:'b4', name:'Lúa Vietnamese Cuisine', desc:'Nhà hàng ẩm thực Việt của VNGroup, phục vụ trong các khu nghỉ dưỡng và khách sạn do Lotus Hospitality vận hành.', cover:'', pts:false, earn:'', btn:'Chỉ đường', url:'', show:true, upd:'07/12/2026 · Tue Duong',
+    stores:[['Lúa · Sū Retreat & Spa', 'Cồn Bắp, Hội An']].map(([n, a]) => ({name:n, addr:a, map:mapUrl(a)})),
+    products:[]},
+  {id:'b5', name:'Lotus Hospitality', desc:'Quản lý vận hành căn hộ dịch vụ, khu nghỉ dưỡng và chuỗi Tiktak của VNGroup, ở Hà Nội và Đà Nẵng.', cover:'', pts:false, earn:'', btn:'Chỉ đường', url:'', show:true, upd:'07/12/2026 · Tue Duong',
+    stores:[['Lotus Hà Nội', 'Tổ hợp Lotus, Cầu Giấy, Hà Nội'], ['Lotus Đà Nẵng', 'Đà Nẵng']].map(([n, a]) => ({name:n, addr:a, map:mapUrl(a)})),
+    products:[{name:'Căn hộ dịch vụ', img:'', desc:'Lưu trú ngắn và dài hạn, dịch vụ cư dân', price:'', isNew:false}]},
+  {id:'b6', name:'VNGLand', desc:'Phân phối và quản lý bất động sản của VNGroup ở Hà Nội, Đà Nẵng và TP. Hồ Chí Minh.', cover:'', pts:false, earn:'', btn:'Chỉ đường', url:'', show:true, upd:'07/12/2026 · Tue Duong',
+    stores:[['VNGLand Hà Nội', 'Tầng 5 Diamond Flower Tower, Hoàng Đạo Thuý, Thanh Xuân, Hà Nội'], ['VNGLand Đà Nẵng', 'Đà Nẵng'], ['VNGLand TP. Hồ Chí Minh', 'TP. Hồ Chí Minh']].map(([n, a]) => ({name:n, addr:a, map:mapUrl(a)})),
+    products:[]},
+  {id:'b7', name:'VNG Value', desc:'Thẩm định giá bất động sản và tài sản từ năm 2009; chi nhánh ở Đà Nẵng và TP. Hồ Chí Minh.', cover:'', pts:false, earn:'', btn:'Chỉ đường', url:'', show:true, upd:'07/12/2026 · Tue Duong',
+    stores:[['VNG Value Hà Nội', 'Tầng 5 Diamond Flower Tower, Hoàng Đạo Thuý, Thanh Xuân, Hà Nội'], ['VNG Value Đà Nẵng', 'Đà Nẵng'], ['VNG Value TP. Hồ Chí Minh', 'TP. Hồ Chí Minh']].map(([n, a]) => ({name:n, addr:a, map:mapUrl(a)})),
+    products:[]},
+  {id:'b8', name:'VNGLaw', desc:'Văn phòng Luật sư VNG Việt Nam: tư vấn pháp lý về bất động sản, đầu tư và doanh nghiệp.', cover:'', pts:false, earn:'', btn:'Chỉ đường', url:'', show:true, upd:'07/12/2026 · Tue Duong',
+    stores:[['VNGLaw Hà Nội', 'Tầng 5 Diamond Flower Tower, Hoàng Đạo Thuý, Thanh Xuân, Hà Nội']].map(([n, a]) => ({name:n, addr:a, map:mapUrl(a)})),
+    products:[]}
 ];
 const brands = () => S.brands || (S.brands = clone(BRANDS0));
 const BR_SF = () => ({i:-1, name:'', addr:'', map:'', err:''});

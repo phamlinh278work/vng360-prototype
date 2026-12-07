@@ -266,6 +266,14 @@ body.mobile.tb-open .tb-fab{background:var(--m-brand)}
 .art.kite{background:linear-gradient(135deg,#8A5A3B,#C99A6B)}
 .art.tiktak{background:linear-gradient(135deg,#0F766E,#2DD4BF)}
 .art.resort{background:linear-gradient(135deg,#1E5A7A,#5FB4C9 55%,#E9D7A5)}
+.art.lua{background:linear-gradient(135deg,#5B6B2E,#B8A14A)}
+.art.lotus{background:linear-gradient(135deg,#9D3D62,#E59AB4)}
+.art.land{background:linear-gradient(135deg,#27425E,#5C86AE)}
+.art.value{background:linear-gradient(135deg,#1F3A5F,#3E7CB1)}
+.art.law{background:linear-gradient(135deg,#4A3426,#9C7A5B)}
+.brtags{display:flex;flex-wrap:wrap;gap:8px;padding:0 20px}
+.brtags .chip{height:38px;cursor:pointer}
+.brtags .chip .icon{color:var(--m-brand)}
 .art.bf{background:linear-gradient(135deg,#1C1530,#5B1F8A)}
 .hcard{display:flex;gap:12px;background:#fff;border:1px solid var(--m-border);border-radius:var(--r-block);padding:12px;text-align:left;width:100%;align-items:center}
 .hcard .art{width:72px;height:72px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff}
@@ -759,7 +767,12 @@ const IP = {
   pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
   spark: '<path d="M12 3c.5 4.5 2.5 6.5 7 7-4.5.5-6.5 2.5-7 7-.5-4.5-2.5-6.5-7-7 4.5-.5 6.5-2.5 7-7z"/>',
   cake: '<path d="M4 21h16v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2zM4 16c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5M12 11V7M12 4v.01"/>',
-  wifi: '<path d="M2 8.8a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16.1a5 5 0 0 1 7 0M12 20h.01"/>'
+  wifi: '<path d="M2 8.8a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16.1a5 5 0 0 1 7 0M12 20h.01"/>',
+  utensils: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/>',
+  building: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/>',
+  bed: '<path d="M2 4v16M2 8h18a2 2 0 0 1 2 2v10M2 17h20M6 8v9"/>',
+  scale: '<path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1ZM2 16l3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>',
+  chart: '<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>'
 };
 function ic(n, s = 20, extra = '') {
   return '<svg class="icon ' + extra + '" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (IP[n] || IP.info) + '</svg>';
@@ -2496,7 +2509,7 @@ def('M21', {
     const row = (icn, t, sub, go, extra = '', cls = '') => '<button class="row ' + cls + '" ' + go + '><span class="ico-c' + (cls ? ' r' : ' p') + '" style="width:36px;height:36px">' + ic(icn, 18) + '</span><div class="tx"><div class="t1">' + t + '</div>' + (sub ? '<div class="t2">' + sub + '</div>' : '') + '</div>' + extra + ic('chev', 18) + '</button>';
     return '<div class="pad" style="padding-bottom:10px"><span class="h2" style="font-size:26px">Tài khoản</span></div><div class="pad stack">' +
       '<div class="card" style="display:flex;gap:14px;align-items:center"><span class="ico-c p" style="width:56px;height:56px;font-weight:700;font-size:18px">' + esc(s.user.initials) + '</span><div style="flex:1"><div class="b" style="font-size:18px">' + esc(s.user.name) + '</div><div class="sm mut">' + esc(s.user.phone) + '</div></div></div>' +
-      '<div class="list">' + row('gift', 'Ưu đãi của tôi', 'Voucher đã nhận, ưu đãi đang chờ nhận', 'data-go="PA-B4"') + row('store', 'Thương hiệu VNGroup', 'Kite Coffee, Tiktak', 'data-go="M50"') + row('history', 'Lịch sử điểm', '', 'data-go="M4"') + row('phone', 'Liên hệ hỗ trợ', '', 'data-go="M38"') + '</div>' +
+      '<div class="list">' + row('gift', 'Ưu đãi của tôi', 'Voucher đã nhận, ưu đãi đang chờ nhận', 'data-go="PA-B4"') + row('store', 'Thương hiệu VNGroup', 'Kite Coffee, Tiktak, Sū Retreat và ' + (BRANDS.length - 3) + ' thương hiệu khác', 'data-go="M50"') + row('history', 'Lịch sử điểm', '', 'data-go="M4"') + row('phone', 'Liên hệ hỗ trợ', '', 'data-go="M38"') + '</div>' +
       '<div class="sm mut" style="margin:6px 4px 0">Cài đặt</div><div class="list">' + row('user', 'Thông tin cá nhân', '', 'data-go="M26"') + row('bell', 'Đồng ý và thông báo', s.consent.promo ? 'Đang nhận gợi ý và ưu đãi' : 'Đã tắt nhận gợi ý và ưu đãi', 'data-go="M27"') + row('shield', 'Bảo mật', 'Đổi số, đăng xuất mọi thiết bị', 'data-go="M47"') + row('users', 'Gộp tài khoản', '', 'data-go="M48"') + '</div>' +
       '<div class="list">' + row('trash', '<span style="color:var(--m-error)">Xoá tài khoản</span>', '', 'data-go="' + (s.del.sent ? 'M30b' : 'M30') + '"', '', 'danger') + row('logout', 'Đăng xuất', '', 'data-act="logout"') + '</div></div>';
   }});
@@ -3628,7 +3641,7 @@ const JOURNEYS = [
     ['Chọn ưu đãi', ['M5', 'M6', 'M6b', 'M6c']], ['Xác nhận, vuốt để đổi', ['M7', 'M9']], ['Voucher vào Ví', ['M8', 'M10', 'M10b']],
     ['Đọc số điện thoại tại quầy', ['M11']], ['Nhận ưu đãi', ['M11b']]] },
   { k: 'gift', n: 'Ưu đãi từ campaign · pop-up quà và tab Ưu đãi', steps: [['Pop-up quà, bấm nhận', ['PA-B1']], ['Đã lưu vào ví', ['PA-B2']], ['Hết suất lúc bấm nhận', ['PA-B3']], ['Ưu đãi chờ nhận ở tab Ưu đãi', ['PA-B4']]] },
-  { k: 'brand', n: 'Thương hiệu VNGroup', steps: [['Một tab cho mỗi thương hiệu', ['M50']], ['Tất cả cửa hàng', ['M51']]] },
+  { k: 'brand', n: 'Thương hiệu VNGroup', steps: [['Danh sách thương hiệu dạng thẻ', ['M50']], ['Chi tiết: giới thiệu, địa chỉ, chỉ đường', ['M52']]] },
   { k: 'acct', n: 'Tài khoản, cài đặt, hỗ trợ', steps: [['Tài khoản', ['M21']], ['Cài đặt', ['M26', 'M27', 'M47', 'M48']], ['Xoá tài khoản, hỗ trợ', ['M30', 'M30b', 'M38']]] }
 ];
 function curJourney() {
@@ -3692,44 +3705,71 @@ const KITE_STORES = [['Nguyễn Trãi', '235 Nguyễn Trãi, Thanh Xuân'], ['Tr
   ['Tràng Thi', '18 Tràng Thi, Hoàn Kiếm'], ['Hồ Gươm', '7 Đinh Tiên Hoàng, Hoàn Kiếm'], ['Nguyễn Du', '60 Nguyễn Du, Hai Bà Trưng'], ['Kim Mã', '120 Kim Mã, Ba Đình'], ['Xuân Thủy', '88 Xuân Thủy, Cầu Giấy'], ['Hoàng Quốc Việt', '30 Hoàng Quốc Việt, Cầu Giấy']];
 /* sản phẩm: [tên, mô tả, giá, biểu tượng, mới] · cửa hàng: [tên, địa chỉ, mới] */
 const BRANDS = [
-  { k: 'kite', tab: 'Kite Coffee', n: 'Kite Coffee', art: 'kite', icon: 'coffee', earn: 'Tích 2% mọi hoá đơn',
+  { k: 'kite', g: 'fnb', tab: 'Kite Coffee', n: 'Kite Coffee', art: 'kite', icon: 'coffee', earn: 'Tích 2% mọi hoá đơn',
     desc: 'Chuỗi cà phê của VNGroup, quán đầu tiên mở ở Tràng Tiền năm 2016; nay có 12 cửa hàng ở Hà Nội. Cà phê pha máy, đồ uống theo mùa và bánh nướng mỗi sáng.',
     newT: 'Kite hôm nay có món mới', prodT: 'Đồ uống và đồ ăn', storeT: 'Cửa hàng', unit: 'cửa hàng',
     stores: KITE_STORES.map(([n, a]) => ['Kite Coffee · ' + n, a]),
     products: [['Cà phê sữa đá', 'Robusta pha phin, sữa đặc', '35.000đ', 'coffee'], ['Bạc xỉu', 'Nhiều sữa, ít cà phê', '39.000đ', 'coffee'], ['Trà đào cam sả', 'Trà đen, đào ngâm, cam, sả', '45.000đ', 'coffee'],
       ['Cold brew cam vàng', 'Ủ lạnh 18 giờ, thêm lát cam vàng', '49.000đ', 'coffee', true], ['Croissant bơ', 'Nướng mỗi sáng tại quán', '32.000đ', 'cake'], ['Bánh mì gà nướng mật ong', 'Gà nướng mật ong, đồ chua, rau thơm', '45.000đ', 'cake', true]] },
-  { k: 'tiktak', tab: 'Tiktak', n: 'Tiktak Co-working', art: 'tiktak', icon: 'laptop', earn: 'Tích 3% dịch vụ lẻ, 1% gói tháng',
+  { k: 'tiktak', g: 'work', tab: 'Tiktak', n: 'Tiktak Co-working', art: 'tiktak', icon: 'laptop', earn: 'Tích 3% dịch vụ lẻ, 1% gói tháng',
     desc: 'Không gian làm việc chung của VNGroup từ năm 2019, 3 cơ sở ở Hà Nội. Day Pass, phòng họp, chỗ ngồi cố định và văn phòng riêng; tích và dùng điểm như ở Kite.',
     newT: 'Tiktak có gì mới', prodT: 'Dịch vụ', storeT: 'Cơ sở', unit: 'cơ sở',
     stores: [['Tiktak Lotus', 'Tầng 3, tầng 5 tổ hợp Lotus, Cầu Giấy'], ['Tiktak Mỹ Đình', 'Toà Keangnam, Nam Từ Liêm', true], ['Tiktak 3 Tràng Tiền', '3 Tràng Tiền, Hoàn Kiếm']],
     products: [['Day Pass', 'Chỗ ngồi tự do cả ngày, 8:00–21:00', '150.000đ/ngày', 'laptop'], ['Phòng họp 6 người', 'Màn hình, bảng trắng; đặt theo giờ', '250.000đ/giờ', 'users'],
-      ['Chỗ ngồi cố định', 'Bàn riêng, tủ khoá; gói tháng', '3.500.000đ/tháng', 'lock'], ['Văn phòng riêng 4 người', 'Phòng khoá riêng cho nhóm, kèm giờ phòng họp', '14.000.000đ/tháng', 'store', true]] }
+      ['Chỗ ngồi cố định', 'Bàn riêng, tủ khoá; gói tháng', '3.500.000đ/tháng', 'lock'], ['Văn phòng riêng 4 người', 'Phòng khoá riêng cho nhóm, kèm giờ phòng họp', '14.000.000đ/tháng', 'store', true]] },
+  { k: 'su', g: 'stay', tab: 'Sū Retreat', n: 'Sū Retreat & Spa', art: 'resort', icon: 'palm',
+    desc: 'Khu nghỉ dưỡng và spa của VNGroup trên cồn Bắp, bên sông Thu Bồn, Hội An. Phòng nghỉ, villa, spa và nhà hàng Việt Lúa.',
+    newT: 'Sū Retreat có gì mới', prodT: 'Dịch vụ', storeT: 'Địa chỉ', unit: 'địa chỉ',
+    stores: [['Sū Retreat & Spa', 'Cồn Bắp, Hội An']],
+    products: [['Phòng nghỉ và villa', 'Nhìn ra sông Thu Bồn', '', 'bed'], ['Sū Spa', 'Trị liệu, massage', '', 'spark'], ['Nhà hàng Lúa', 'Ẩm thực Việt trong khu nghỉ dưỡng', '', 'utensils']] },
+  { k: 'lua', g: 'fnb', tab: 'Lúa', n: 'Lúa Vietnamese Cuisine', art: 'lua', icon: 'utensils',
+    desc: 'Nhà hàng ẩm thực Việt của VNGroup, phục vụ trong các khu nghỉ dưỡng và khách sạn do Lotus Hospitality vận hành.',
+    newT: 'Lúa có món mới', prodT: 'Món', storeT: 'Địa chỉ', unit: 'địa chỉ',
+    stores: [['Lúa · Sū Retreat & Spa', 'Cồn Bắp, Hội An']], products: [] },
+  { k: 'lotus', g: 'stay', tab: 'Lotus', n: 'Lotus Hospitality', art: 'lotus', icon: 'building',
+    desc: 'Quản lý vận hành căn hộ dịch vụ, khu nghỉ dưỡng và chuỗi Tiktak của VNGroup, ở Hà Nội và Đà Nẵng.',
+    newT: 'Lotus có gì mới', prodT: 'Dịch vụ', storeT: 'Địa chỉ', unit: 'địa chỉ',
+    stores: [['Lotus Hà Nội', 'Tổ hợp Lotus, Cầu Giấy, Hà Nội'], ['Lotus Đà Nẵng', 'Đà Nẵng']],
+    products: [['Căn hộ dịch vụ', 'Lưu trú ngắn và dài hạn, dịch vụ cư dân', '', 'bed']] },
+  { k: 'land', g: 'service', tab: 'VNGLand', n: 'VNGLand', art: 'land', icon: 'home',
+    desc: 'Phân phối và quản lý bất động sản của VNGroup ở Hà Nội, Đà Nẵng và TP. Hồ Chí Minh.',
+    newT: 'VNGLand có gì mới', prodT: 'Dịch vụ', storeT: 'Văn phòng', unit: 'văn phòng',
+    stores: [['VNGLand Hà Nội', 'Tầng 5 Diamond Flower Tower, Hoàng Đạo Thuý, Thanh Xuân, Hà Nội'], ['VNGLand Đà Nẵng', 'Đà Nẵng'], ['VNGLand TP. Hồ Chí Minh', 'TP. Hồ Chí Minh']], products: [] },
+  { k: 'value', g: 'service', tab: 'VNG Value', n: 'VNG Value', art: 'value', icon: 'chart',
+    desc: 'Thẩm định giá bất động sản và tài sản từ năm 2009; chi nhánh ở Đà Nẵng và TP. Hồ Chí Minh.',
+    newT: 'VNG Value có gì mới', prodT: 'Dịch vụ', storeT: 'Văn phòng', unit: 'văn phòng',
+    stores: [['VNG Value Hà Nội', 'Tầng 5 Diamond Flower Tower, Hoàng Đạo Thuý, Thanh Xuân, Hà Nội'], ['VNG Value Đà Nẵng', 'Đà Nẵng'], ['VNG Value TP. Hồ Chí Minh', 'TP. Hồ Chí Minh']], products: [] },
+  { k: 'law', g: 'service', tab: 'VNGLaw', n: 'VNGLaw', art: 'law', icon: 'scale',
+    desc: 'Văn phòng Luật sư VNG Việt Nam: tư vấn pháp lý về bất động sản, đầu tư và doanh nghiệp.',
+    newT: 'VNGLaw có gì mới', prodT: 'Dịch vụ', storeT: 'Văn phòng', unit: 'văn phòng',
+    stores: [['VNGLaw Hà Nội', 'Tầng 5 Diamond Flower Tower, Hoàng Đạo Thuý, Thanh Xuân, Hà Nội']], products: [] }
 ];
+const BR_GROUPS = [['fnb', 'Ăn uống'], ['work', 'Làm việc'], ['stay', 'Nghỉ dưỡng, lưu trú'], ['service', 'Bất động sản, tư vấn']];
 const brandOf = s => BRANDS.find(x => x.k === s.sel.brand) || BRANDS[0];
 const brandNew = '<span class="blbadge" style="color:var(--m-urgent-text)">' + ic('spark', 12) + 'Mới</span>';
-const brandStore = ([n, a, isNew]) => '<div class="row"><span class="ico-c" style="width:36px;height:36px">' + ic('pin', 18) + '</span><div class="tx"><div class="t1">' + esc(n) + (isNew ? ' <span class="pill warn">Mới</span>' : '') + '</div><div class="t2">' + esc(a) + '</div></div><button class="btn sm sec" style="height:36px;padding:0 12px" data-toast="Đang mở Google Maps: ' + esc(a) + ', Hà Nội">Chỉ đường</button></div>';
-A['open-brand'] = k => { st.sel.brand = k; go('M50'); };
-A['brand-tab'] = (k, dev) => { st.sel.brand = k; rr(dev); };
+const brandStore = ([n, a, isNew]) => '<div class="row"><span class="ico-c" style="width:36px;height:36px">' + ic('pin', 18) + '</span><div class="tx"><div class="t1">' + esc(n) + (isNew ? ' <span class="pill warn">Mới</span>' : '') + '</div><div class="t2">' + esc(a) + '</div></div><button class="btn sm sec" style="height:36px;padding:0 12px" data-toast="Đang mở Google Maps: ' + esc(/Hà Nội|Hội An|Đà Nẵng|Hồ Chí Minh/.test(a) ? a : a + ', Hà Nội') + '">Chỉ đường</button></div>';
+A['open-brand'] = k => { st.sel.brand = k; go('M52'); };
 def('M50', {
-  dev: 'kh', flow: 'brand', name: 'Thương hiệu VNGroup (một tab cho mỗi thương hiệu)', tab: 'home',
+  dev: 'kh', flow: 'brand', name: 'Thương hiệu VNGroup (danh sách thẻ)', tab: 'home',
+  render: s => {
+    const tag = b => '<button class="chip" data-act="open-brand" data-arg="' + b.k + '">' + ic(b.icon, 16) + esc(b.n) + (b.earn ? ic('coins', 14) : '') + '</button>';
+    const groups = BR_GROUPS.map(([g, t]) => { const bs = BRANDS.filter(b => b.g === g); return bs.length ? '<div class="xs mut b" style="margin:18px 20px 8px">' + t + '</div><div class="brtags">' + bs.map(tag).join('') + '</div>' : ''; }).join('');
+    return hd('Thương hiệu VNGroup') + '<p class="pad sm mut" style="margin:0">Các thương hiệu trong hệ sinh thái VNGroup. Chạm vào một thương hiệu để xem giới thiệu, địa chỉ và chỉ đường.</p>' + groups +
+      '<p class="pad xs mut" style="margin:20px 0 12px;display:flex;align-items:center;gap:6px">' + ic('coins', 14) + 'Tích và dùng điểm được</p>';
+  }});
+def('M52', {
+  dev: 'kh', flow: 'brand', name: 'Chi tiết thương hiệu: giới thiệu, địa chỉ, chỉ đường', tab: 'home', parent: 'M50',
   render: s => {
     const b = brandOf(s), vs = activeV().filter(v => v.bl === b.k);
-    const tabs = '<div class="pad"><div class="seg">' + BRANDS.map(x => '<button class="' + (x.k === b.k ? 'on' : '') + '" data-act="brand-tab" data-arg="' + x.k + '">' + x.tab + '</button>').join('') + '</div></div>';
-    const intro = '<div class="pad" style="margin-top:14px"><div class="ocard"><div class="art ' + b.art + '" style="height:124px">' + ic(b.icon, 52) + '</div><div class="ob" style="padding:14px 16px 16px;gap:6px"><div class="ot" style="font-size:20px">' + esc(b.n) + '</div><div class="sm mut">' + esc(b.desc) + '</div>' +
+    const intro = '<div class="pad"><div class="ocard"><div class="art ' + b.art + '" style="height:124px">' + ic(b.icon, 52) + '</div><div class="ob" style="padding:14px 16px 16px;gap:6px"><div class="ot" style="font-size:20px">' + esc(b.n) + '</div><div class="sm mut">' + esc(b.desc) + '</div>' +
       (b.earn ? '<div style="margin-top:4px"><span class="pill act">' + ic('coins', 14) + esc(b.earn) + '</span></div>' : '') + '</div></div></div>';
     const news = b.products.filter(p => p[4]).map(p => p[0]).concat(b.stores.filter(x => x[2]).map(x => 'cơ sở ' + x[0]));
     const fresh = news.length ? '<div class="pad" style="margin-top:12px"><div class="band ok">' + ic('spark', 20, 'ic') + '<span><b>' + esc(b.newT) + '</b><br><span style="color:var(--m-ink)">' + esc(news.join(', ')) + '</span></span></div></div>' : '';
-    const stores = b.stores.length ? '<div class="sec-t"><span class="h3">' + b.storeT + '</span>' + (b.stores.length > 3 ? '<button class="lnk sm" data-go="M51">Xem cả ' + b.stores.length + ' ' + b.unit + '</button>' : '') + '</div><div class="pad"><div class="list">' + b.stores.slice(0, 3).map(brandStore).join('') + '</div></div>' : '';
-    const prods = b.products.length ? '<div class="sec-t"><span class="h3">' + b.prodT + '</span></div><div class="ogrid">' + b.products.map(([n, d, p, icn, isNew]) => '<div class="ocard"><div style="position:relative"><div class="art ' + b.art + '" style="height:84px">' + ic(icn, 30) + '</div>' + (isNew ? brandNew : '') + '</div><div class="ob"><div class="ot">' + esc(n) + '</div><div class="xs mut">' + esc(d) + '</div><div class="op" style="font-size:14px;margin-top:6px">' + esc(p) + '</div></div></div>').join('') + '</div>' : '';
+    const stores = b.stores.length ? '<div class="sec-t"><span class="h3">' + b.storeT + '</span><span class="sm mut">' + b.stores.length + ' ' + b.unit + '</span></div><div class="pad"><div class="list">' + b.stores.map(brandStore).join('') + '</div></div>' : '';
+    const prods = b.products.length ? '<div class="sec-t"><span class="h3">' + b.prodT + '</span></div><div class="ogrid">' + b.products.map(([n, d, p, icn, isNew]) => '<div class="ocard"><div style="position:relative"><div class="art ' + b.art + '" style="height:84px">' + ic(icn, 30) + '</div>' + (isNew ? brandNew : '') + '</div><div class="ob"><div class="ot">' + esc(n) + '</div><div class="xs mut">' + esc(d) + '</div>' + (p ? '<div class="op" style="font-size:14px;margin-top:6px">' + esc(p) + '</div>' : '') + '</div></div>').join('') + '</div>' : '';
     const mine = vs.length ? '<div class="sec-t"><span class="h3">Voucher của bạn ở ' + esc(b.tab) + '</span></div><div class="pad stack" style="gap:10px">' + vs.map(v => ticket(v, { act: 'open-v' })).join('') + '</div>' : '';
-    const body = hd('Thương hiệu VNGroup') + tabs + intro + fresh + stores + prods + mine + '<div style="height:12px"></div>';
+    const body = hd(esc(b.tab)) + intro + fresh + stores + prods + mine + '<div style="height:12px"></div>';
     return b.cta ? { body, bottom: '<button class="btn" data-toast="Mở trang ' + esc(b.cta.toLowerCase()) + ' của ' + esc(b.n) + '">' + esc(b.cta) + '</button>' } : body;
-  }});
-def('M51', {
-  dev: 'kh', flow: 'brand', name: 'Tất cả cửa hàng của thương hiệu, chỉ đường', tab: 'home', parent: 'M50',
-  render: s => {
-    const b = brandOf(s).stores.length ? brandOf(s) : BRANDS[0];
-    return hd(b.storeT + ' ' + b.n) + '<p class="pad sm mut" style="margin:0 0 12px">' + b.stores.length + ' ' + b.unit + ' ở Hà Nội</p><div class="pad"><div class="list">' + b.stores.map(brandStore).join('') + '</div></div><div style="height:12px"></div>';
   }});
 
 /* ================= Bản MVP: chỉ giữ các màn của Ver 1 ================= */
