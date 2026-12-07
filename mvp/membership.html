@@ -273,7 +273,8 @@ body.mobile.tb-open .tb-fab{background:var(--m-brand)}
 .art.law{background:linear-gradient(135deg,#4A3426,#9C7A5B)}
 .brtags{display:flex;flex-wrap:wrap;gap:8px;padding:0 20px}
 .brtags .chip{height:38px;cursor:pointer}
-.brtags .chip .icon{color:var(--m-brand)}
+.brtags .chip .icon,.brrow .chip .icon{color:var(--m-brand)}
+.brrow .chip{height:36px;padding:0 12px}
 .art.bf{background:linear-gradient(135deg,#1C1530,#5B1F8A)}
 .hcard{display:flex;gap:12px;background:#fff;border:1px solid var(--m-border);border-radius:var(--r-block);padding:12px;text-align:left;width:100%;align-items:center}
 .hcard .art{width:72px;height:72px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff}
@@ -1868,8 +1869,9 @@ function homeGoldBody(s) {
   const near = nearOffer(s);
   let h = '<div class="pad" style="display:flex;align-items:center;gap:12px;padding-top:6px;padding-bottom:14px"><button class="ico-c p" style="width:48px;height:48px;font-weight:600;font-size:16px" data-go="M21" aria-label="Tài khoản">' + esc(s.user.initials) + '</button><div style="flex:1"><div class="mut">' + greet + '</div><div class="b" style="font-size:20px">' + esc(s.user.name) + '</div></div><button class="ib w" style="position:relative;width:46px;height:46px" data-go="M32" aria-label="Thông báo">' + ic('bell', 22) + (s.unread ? '<i style="position:absolute;top:10px;right:11px;width:8px;height:8px;border-radius:50%;background:var(--m-urgent)"></i>' : '') + '</button></div>';
   h += '<div class="pad stack">' + tierCard() + (avail() < 0 ? negBand() : cupCard() + expiryCard()) + '</div>';
-  h += '<div class="sec-t"><span class="h3">Tích điểm ở</span><button class="lnk sm" data-go="M50">Thương hiệu VNGroup</button></div>';
+  h += '<div class="sec-t"><span class="h3">Tích điểm ở</span></div>';
   h += '<div class="pad" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px">' + linkCard('kite') + linkCard('tiktak') + '</div>';
+  h += brandRow();
   if (pick.length && avail() >= 0) h += '<div class="sec-t"><span class="h3">Đổi được ngay</span><button class="lnk sm" data-go="M5">Xem tất cả</button></div><div class="pad" style="display:flex;gap:12px">' + pick.map(offerMini).join('') + '</div>';
   if (near) { const lack = near.pts - avail(), pct = Math.max(0, Math.round(avail() / near.pts * 100)); h += '<div class="pad" style="margin-top:12px"><button class="hcard" data-act="open-offer" data-arg="' + near.id + '"><div class="art ' + near.bl + '">' + ic(BL[near.bl].icon, 30) + '</div><div style="flex:1;min-width:0"><div class="xs lnk" style="font-weight:600">Sắp đủ điểm</div><div class="b" style="font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(near.title) + '</div><div class="xs mut">' + esc(near.blLine) + ' · ' + fmtN(near.pts) + ' điểm</div><div class="prog" style="margin:8px 0 4px"><i style="width:' + pct + '%"></i></div><div class="xs b">Thiếu ' + fmtN(lack) + ' điểm</div></div>' + ic('chev', 20) + '</button></div>'; }
   h += '<div class="sec-t"><span class="h3">Giao dịch gần đây</span><button class="lnk sm" data-go="M4">Xem lịch sử</button></div><div class="pad"><div class="list">' + (s.history.slice(0, 3).map(x => hRow(x, { short: true })).join('') || '<div class="row"><div class="tx t2">Chưa có giao dịch.</div></div>') + '</div></div>';
@@ -1892,8 +1894,8 @@ def('M2', {
       '<div class="pad stack">' + tierCard() +
       (s.autoLink ? '<button class="band ok" style="align-items:center;text-align:left" data-go="M34">' + ic('link', 20, 'ic') + '<span style="flex:1">Đã tự nối lịch sử mua ở Kite: ' + s.autoLink.n + ' hoá đơn · điểm Kite cũ +' + fmtN(s.autoLink.pts) + '</span>' + ic('chev', 18) + '</button>' : '') +
       '<div class="note">' + ic('clock', 16) + '<span>Điểm vừa tích dùng được từ 12 giờ trưa hôm sau.</span></div></div>' +
-      '<div class="sec-t"><span class="h3">Cách tích điểm</span><button class="lnk sm" data-go="M50">Thương hiệu VNGroup</button></div><div class="pad" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px">' +
-      rate('kite', '2%', 'phần trả bằng tiền, trước VAT', 'Đọc số điện thoại khi thanh toán') + rate('tiktak', '3% · 1%', 'dịch vụ lẻ · gói tháng', 'Cọc, thu hộ không tính') + '</div>' +
+      '<div class="sec-t"><span class="h3">Cách tích điểm</span></div><div class="pad" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px">' +
+      rate('kite', '2%', 'phần trả bằng tiền, trước VAT', 'Đọc số điện thoại khi thanh toán') + rate('tiktak', '3% · 1%', 'dịch vụ lẻ · gói tháng', 'Cọc, thu hộ không tính') + '</div>' + brandRow() +
       '<div class="sec-t"><span class="h3">Quà đầu tiên</span></div><div class="pad"><div class="card"><div style="display:flex;gap:12px;align-items:center"><div class="art kite" style="width:64px;height:64px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff">' + ic('coffee', 28) + '</div><div><div class="b" style="font-size:17px">Cà phê miễn phí</div><div class="sm mut">Kite Coffee · ' + fmtN(cafe.pts) + ' điểm</div><div class="xs b">Bằng hoá đơn Kite khoảng ' + money(cafe.pts / EARN_PCT) + '</div></div></div><div class="prog" style="margin:12px 0 6px"><i style="width:' + Math.max(2, Math.min(100, p / cafe.pts * 100)) + '%"></i></div><div class="sm mut">' + (lack ? 'Bạn còn thiếu ' + fmtN(lack) + ' điểm để đổi ưu đãi này.' : 'Bạn đã đủ điểm để đổi ưu đãi này.') + '</div></div>' +
       '<button class="btn sec" style="margin-top:12px" data-go="M5">Xem danh mục ưu đãi</button></div>';
   }});
@@ -3749,10 +3751,13 @@ const brandOf = s => BRANDS.find(x => x.k === s.sel.brand) || BRANDS[0];
 const brandNew = '<span class="blbadge" style="color:var(--m-urgent-text)">' + ic('spark', 12) + 'Mới</span>';
 const brandStore = ([n, a, isNew]) => '<div class="row"><span class="ico-c" style="width:36px;height:36px">' + ic('pin', 18) + '</span><div class="tx"><div class="t1">' + esc(n) + (isNew ? ' <span class="pill warn">Mới</span>' : '') + '</div><div class="t2">' + esc(a) + '</div></div><button class="btn sm sec" style="height:36px;padding:0 12px" data-toast="Đang mở Google Maps: ' + esc(/Hà Nội|Hội An|Đà Nẵng|Hồ Chí Minh/.test(a) ? a : a + ', Hà Nội') + '">Chỉ đường</button></div>';
 A['open-brand'] = k => { st.sel.brand = k; go('M52'); };
+function brandTag(b) { return '<button class="chip" data-act="open-brand" data-arg="' + b.k + '">' + ic(b.icon, 16) + esc(b.n) + (b.earn ? ic('coins', 14) : '') + '</button>'; }
+/* Trang chủ: hàng thẻ thương hiệu vuốt ngang, chạm vào mở chi tiết */
+function brandRow() { return '<div class="sec-t"><span class="h3">Thương hiệu VNGroup</span><button class="lnk sm" data-go="M50">Xem tất cả</button></div><div class="brtags brrow">' + BRANDS.map(b => '<button class="chip" data-act="open-brand" data-arg="' + b.k + '">' + ic(b.icon, 16) + esc(b.tab) + '</button>').join('') + '</div>'; }
 def('M50', {
   dev: 'kh', flow: 'brand', name: 'Thương hiệu VNGroup (danh sách thẻ)', tab: 'home',
   render: s => {
-    const tag = b => '<button class="chip" data-act="open-brand" data-arg="' + b.k + '">' + ic(b.icon, 16) + esc(b.n) + (b.earn ? ic('coins', 14) : '') + '</button>';
+    const tag = brandTag;
     const groups = BR_GROUPS.map(([g, t]) => { const bs = BRANDS.filter(b => b.g === g); return bs.length ? '<div class="xs mut b" style="margin:18px 20px 8px">' + t + '</div><div class="brtags">' + bs.map(tag).join('') + '</div>' : ''; }).join('');
     return hd('Thương hiệu VNGroup') + '<p class="pad sm mut" style="margin:0">Các thương hiệu trong hệ sinh thái VNGroup. Chạm vào một thương hiệu để xem giới thiệu, địa chỉ và chỉ đường.</p>' + groups +
       '<p class="pad xs mut" style="margin:20px 0 12px;display:flex;align-items:center;gap:6px">' + ic('coins', 14) + 'Tích và dùng điểm được</p>';
