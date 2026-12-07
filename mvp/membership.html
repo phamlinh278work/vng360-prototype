@@ -1792,7 +1792,9 @@ A['w7-ok'] = (a, dev) => {
   if (o === OTP_BAD) { st.login.err = 'Mã OTP không đúng. Vui lòng thử lại.'; st.login.otp = ''; rr(dev); return; }
   if (o === OTP_EXP) { st.login.err = 'Mã OTP đã hết hạn. Vui lòng bấm Gửi lại.'; st.login.otp = ''; rr(dev); return; }
   st.login.err = '';
-  st.stack.kh = []; go('HOME'); toast('Đã đăng nhập', 'kh');
+  const kept = !!st.del.sent; if (kept) st.del = { ack: false, sent: false };
+  st.stack.kh = []; go('HOME');
+  if (kept) toast('Đã đăng nhập lại, tài khoản được giữ', 'kh', { sub: 'Tài khoản mở khoá, điểm và voucher giữ nguyên.' }); else toast('Đã đăng nhập', 'kh');
 };
 def('W6', {
   dev: 'kh', flow: 'login', fig: '377:45223', name: 'Đăng nhập bằng số điện thoại',
@@ -1857,7 +1859,7 @@ function homeGoldBody(s) {
   h += '<div class="pad" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px">' + linkCard('kite') + linkCard('tiktak') + '</div>';
   if (pick.length && avail() >= 0) h += '<div class="sec-t"><span class="h3">Đổi được ngay</span><button class="lnk sm" data-go="M5">Xem tất cả</button></div><div class="pad" style="display:flex;gap:12px">' + pick.map(offerMini).join('') + '</div>';
   if (near) { const lack = near.pts - avail(), pct = Math.max(0, Math.round(avail() / near.pts * 100)); h += '<div class="pad" style="margin-top:12px"><button class="hcard" data-act="open-offer" data-arg="' + near.id + '"><div class="art ' + near.bl + '">' + ic(BL[near.bl].icon, 30) + '</div><div style="flex:1;min-width:0"><div class="xs lnk" style="font-weight:600">Sắp đủ điểm</div><div class="b" style="font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(near.title) + '</div><div class="xs mut">' + esc(near.blLine) + ' · ' + fmtN(near.pts) + ' điểm</div><div class="prog" style="margin:8px 0 4px"><i style="width:' + pct + '%"></i></div><div class="xs b">Thiếu ' + fmtN(lack) + ' điểm</div></div>' + ic('chev', 20) + '</button></div>'; }
-  h += '<div class="sec-t"><span class="h3">Giao dịch gần đây</span><button class="lnk sm" data-go="M4">Xem lịch sử</button></div><div class="pad">' + claimLink(false) + '<div class="list">' + (s.history.slice(0, 3).map(x => hRow(x, { short: true })).join('') || '<div class="row"><div class="tx t2">Chưa có giao dịch.</div></div>') + '</div></div>';
+  h += '<div class="sec-t"><span class="h3">Giao dịch gần đây</span><button class="lnk sm" data-go="M4">Xem lịch sử</button></div><div class="pad"><div class="list">' + (s.history.slice(0, 3).map(x => hRow(x, { short: true })).join('') || '<div class="row"><div class="tx t2">Chưa có giao dịch.</div></div>') + '</div></div>';
   return h;
 }
 A['demo-expire'] = (a, dev) => { st.exp = [{ pts: avail(), at: monthEnd(0) }]; st.pending = 0; st.todayEarn = 0; st.history = st.history.filter(x => !x.pend); rr(dev); toast('Giả lập: cả số điểm hết hạn cuối tháng này', dev, { icon: 'info' }); };
@@ -1898,7 +1900,7 @@ def('M3', {
     '<div class="b" style="font-size:22px;margin-top:4px">' + esc(s.user.name) + '</div><div style="height:18px"></div>' +
     '<div style="display:flex;justify-content:center"><div class="qrtier ' + cardCls() + '">' + qrSvg(strHash(s.user.code), 220) + '</div></div>' +
     '<div style="margin-top:16px;font-size:30px;font-weight:700;letter-spacing:.04em">' + esc(s.user.phone) + '</div>' +
-    '<div class="lnk" style="margin-top:12px;font-size:24px;font-weight:700">Đọc số này cho thu ngân</div><p class="mut" style="margin:6px 0 18px;font-size:16px">Thu ngân tìm bạn bằng số điện thoại, nhập số tiền và số hoá đơn. Điểm ở trạng thái chờ, tự cộng khi cửa hàng nạp hoá đơn ngày hôm sau.</p>' +
+    '<div class="lnk" style="margin-top:12px;font-size:24px;font-weight:700">Đọc số này cho thu ngân</div><p class="mut" style="margin:6px 0 18px;font-size:16px">Thu ngân tìm bạn bằng số điện thoại, nhập số tiền và số hoá đơn. Điểm ở trạng thái chờ, tự cộng khi cửa hàng nạp hoá đơn ngày hôm sau; không khớp hoá đơn thì sau 14 ngày tự huỷ, có thông báo.</p>' +
     '<div class="band info" style="text-align:left">' + ic('info', 20, 'ic') + '<span>Voucher và điểm của bạn hiện trên máy quầy để thu ngân áp vào hoá đơn.</span></div></div>'});
 
 A.hfilter = (k, dev) => { st.sel.hfilter = k; rr(dev); };
@@ -1912,7 +1914,6 @@ function histBody(s, o = {}) {
     '<div style="border-left:1px solid var(--m-border);border-right:1px solid var(--m-border)"><div class="xs mut" style="display:flex;gap:4px;justify-content:center;align-items:center">' + ic('clock', 13) + 'Đang chờ</div><div class="b" style="font-size:22px;color:var(--m-muted)">' + fmtN(s.pending || 0) + '</div></div>' +
     '<div><div class="xs mut" style="display:flex;gap:4px;justify-content:center;align-items:center"><span style="color:var(--m-urgent);display:inline-flex">' + ic('hour', 13) + '</span>Sắp hết hạn</div><div class="b" style="font-size:22px;color:' + (exp ? 'var(--m-urgent-text)' : 'var(--m-muted)') + '">' + fmtN(exp) + '</div></div></div></div>' +
     '<div class="chips" style="margin:14px 0 6px;flex-wrap:wrap">' + chip('all', 'Tất cả') + chip('kite', 'Kite') + chip('tiktak', 'Tiktak') + chip('redeem', 'Đổi điểm') + (o.deduct || s.history.some(h => h.kind === 'deduct') ? chip('deduct', 'Trừ tiền') : '') + chip('expire', 'Hết hạn') + '</div>' +
-    '<div class="pad" style="margin-top:8px">' + claimLink(true) + '</div>' +
     '<div class="sm mut b" style="margin:12px 20px 8px">Tháng 10/2026</div><div class="pad"><div class="list">' + (list.map(x => hRow(x)).join('') || '<div class="row"><div class="tx t2">Chưa có giao dịch nào ở mục này.</div></div>') + '</div></div>';
 }
 def('M4', {
@@ -2495,7 +2496,7 @@ def('M21', {
     const row = (icn, t, sub, go, extra = '', cls = '') => '<button class="row ' + cls + '" ' + go + '><span class="ico-c' + (cls ? ' r' : ' p') + '" style="width:36px;height:36px">' + ic(icn, 18) + '</span><div class="tx"><div class="t1">' + t + '</div>' + (sub ? '<div class="t2">' + sub + '</div>' : '') + '</div>' + extra + ic('chev', 18) + '</button>';
     return '<div class="pad" style="padding-bottom:10px"><span class="h2" style="font-size:26px">Tài khoản</span></div><div class="pad stack">' +
       '<div class="card" style="display:flex;gap:14px;align-items:center"><span class="ico-c p" style="width:56px;height:56px;font-weight:700;font-size:18px">' + esc(s.user.initials) + '</span><div style="flex:1"><div class="b" style="font-size:18px">' + esc(s.user.name) + '</div><div class="sm mut">' + esc(s.user.phone) + '</div></div></div>' +
-      '<div class="list">' + row('gift', 'Ưu đãi của tôi', 'Voucher đã nhận, ưu đãi đang chờ nhận', 'data-go="PA-B4"') + row('store', 'Thương hiệu VNGroup', 'Kite Coffee, Tiktak', 'data-go="M50"') + row('receipt', 'Tự nhận điểm', 'Quên đọc số điện thoại? Nhập số hoá đơn', 'data-go="M46"') + row('history', 'Lịch sử điểm', '', 'data-go="M4"') + row('alert', 'Báo thiếu điểm', '', 'data-go="M20"') + row('phone', 'Liên hệ hỗ trợ', '', 'data-go="M38"') + '</div>' +
+      '<div class="list">' + row('gift', 'Ưu đãi của tôi', 'Voucher đã nhận, ưu đãi đang chờ nhận', 'data-go="PA-B4"') + row('store', 'Thương hiệu VNGroup', 'Kite Coffee, Tiktak', 'data-go="M50"') + row('history', 'Lịch sử điểm', '', 'data-go="M4"') + row('phone', 'Liên hệ hỗ trợ', '', 'data-go="M38"') + '</div>' +
       '<div class="sm mut" style="margin:6px 4px 0">Cài đặt</div><div class="list">' + row('user', 'Thông tin cá nhân', '', 'data-go="M26"') + row('bell', 'Đồng ý và thông báo', s.consent.promo ? 'Đang nhận gợi ý và ưu đãi' : 'Đã tắt nhận gợi ý và ưu đãi', 'data-go="M27"') + row('shield', 'Bảo mật', 'Đổi số, đăng xuất mọi thiết bị', 'data-go="M47"') + row('users', 'Gộp tài khoản', '', 'data-go="M48"') + '</div>' +
       '<div class="list">' + row('trash', '<span style="color:var(--m-error)">Xoá tài khoản</span>', '', 'data-go="' + (s.del.sent ? 'M30b' : 'M30') + '"', '', 'danger') + row('logout', 'Đăng xuất', '', 'data-act="logout"') + '</div></div>';
   }});
@@ -2637,7 +2638,7 @@ def('M33', {
   }});
 A['del-ack'] = (a, dev) => { st.del.ack = !st.del.ack; rr(dev); };
 A['del-send'] = (a, dev) => { if (!st.del.ack) return; st.del.sent = Date.now(); go('M30b', { noStack: true }); };
-A['del-cancel'] = (a, dev) => { st.del = { ack: false, sent: false }; go('M21', { noStack: true }); toast('Đã huỷ yêu cầu xoá tài khoản', 'kh', { sub: 'Tài khoản mở khoá, điểm và voucher giữ nguyên.' }); };
+A['del-cancel'] = () => { st.stack.kh = []; st.login.phone = st.user.phone; go('W6', { noStack: true }); };   /* đăng nhập lại trong 14 ngày là giữ tài khoản */
 def('M30', {
   dev: 'kh', flow: 'acct', fig: '377:46719', name: 'Xoá tài khoản',
   enter: (s, o) => { if (!o.pop && s.del.sent) s.del = { ack: false, sent: false }; },
@@ -2645,18 +2646,18 @@ def('M30', {
     const nv = activeV().length;
     return hd('Xoá tài khoản') + '<div class="pad stack"><div style="text-align:center"><div class="ico-c r" style="width:64px;height:64px;margin:4px auto 10px">' + ic('alert', 30) + '</div><div class="h3" style="font-size:20px">Xoá tài khoản thành viên</div></div>' +
       '<div class="band warn" style="flex-direction:column;gap:6px"><b>Khi xoá tài khoản, bạn sẽ mất:</b><ul style="margin:0;padding-left:18px"><li>' + fmtN(avail()) + ' điểm khả dụng</li><li>' + nv + ' voucher còn hạn</li><li>Lịch sử điểm và giao dịch trong app</li><li>Liên kết với Kite, Tiktak</li></ul></div>' +
-      '<button class="cb' + (s.del.ack ? ' on' : '') + '" data-act="del-ack" role="checkbox" aria-checked="' + s.del.ack + '"><span class="box">' + (s.del.ack ? ic('check', 18) : '') + '</span><span>Tôi hiểu khi yêu cầu được xác nhận, điểm và voucher sẽ mất, không khôi phục được.</span></button>' +
-      '<div class="note">' + ic('receipt', 16) + '<span>Tài khoản khoá ngay khi gửi yêu cầu. Điểm và voucher được giữ 14 ngày, trong thời gian này bạn huỷ yêu cầu được. Sau đó VNGroup xác nhận và hoàn tất trong 20 ngày kể từ ngày gửi, có tin Zalo báo. Hoá đơn đã tích điểm được giữ lại để không tích lại lần nữa; số dư điểm âm (nếu có) được xoá.</span></div>' +
-      '<button class="btn danger' + (s.del.ack ? '' : ' dis') + '" data-act="del-send"' + (s.del.ack ? '' : ' disabled') + '>Gửi yêu cầu xoá tài khoản</button></div>';
+      '<button class="cb' + (s.del.ack ? ' on' : '') + '" data-act="del-ack" role="checkbox" aria-checked="' + s.del.ack + '"><span class="box">' + (s.del.ack ? ic('check', 18) : '') + '</span><span>Tôi hiểu sau 14 ngày tài khoản tự xoá hẳn, điểm và voucher mất, không khôi phục được.</span></button>' +
+      '<div class="note">' + ic('receipt', 16) + '<span>Tài khoản khoá ngay. Sau 14 ngày tài khoản tự xoá hẳn, có tin Zalo báo; muốn giữ thì đăng nhập lại trước ngày đó. Hoá đơn đã tích điểm được giữ lại để không tích lại lần nữa; số dư điểm âm (nếu có) được xoá.</span></div>' +
+      '<button class="btn danger' + (s.del.ack ? '' : ' dis') + '" data-act="del-send"' + (s.del.ack ? '' : ' disabled') + '>Xoá tài khoản</button></div>';
   }});
 def('M30b', {
-  dev: 'kh', flow: 'acct', fig: '503:28562', name: 'Đã gửi yêu cầu xoá, tài khoản đang khoá', parent: 'M21',
+  dev: 'kh', flow: 'acct', fig: '503:28562', name: 'Tài khoản đang khoá, tự xoá sau 14 ngày', parent: 'M21',
   enter: (s, o) => { if (!s.del.sent) s.del = { ack: true, sent: Date.now() }; },
   render: s => {
     const t0 = s.del.sent || Date.now(), d14 = t0 + 14 * 864e5, d20 = t0 + 20 * 864e5, left = Math.max(0, Math.ceil((d14 - Date.now()) / 864e5));
-    return hd('Xoá tài khoản', { back: false }) + '<div class="pad" style="text-align:center;padding-top:20px"><div class="ico-c o" style="width:76px;height:76px;margin:0 auto 16px">' + ic('lock', 34) + '</div><div class="h2">Đã gửi yêu cầu xoá</div><p class="mut">Tài khoản đang khoá, điểm và voucher giữ nguyên. Đổi ý thì bấm Huỷ yêu cầu xoá.</p>' +
-      '<div class="tbl" style="text-align:left;margin-top:14px"><div class="kv"><div class="k">Trạng thái</div><div class="v">Đang khoá</div><div class="k">Huỷ được đến</div><div class="v">' + dmy(d14) + ' (' + left + ' ngày)</div><div class="k">Hoàn tất trước</div><div class="v">' + dmy(d20) + ', có tin Zalo báo</div></div></div>' +
-      '<button class="btn sec" style="margin-top:16px" data-act="del-cancel">Huỷ yêu cầu xoá</button></div>';
+    return hd('Xoá tài khoản', { back: false }) + '<div class="pad" style="text-align:center;padding-top:20px"><div class="ico-c o" style="width:76px;height:76px;margin:0 auto 16px">' + ic('lock', 34) + '</div><div class="h2">Tài khoản đang khoá</div><p class="mut">Sau 14 ngày tài khoản tự xoá hẳn. Đổi ý thì đăng nhập lại trước ngày đó, điểm và voucher giữ nguyên.</p>' +
+      '<div class="tbl" style="text-align:left;margin-top:14px"><div class="kv"><div class="k">Trạng thái</div><div class="v">Đang khoá</div><div class="k">Tự xoá hẳn</div><div class="v">' + dmy(d14) + ' (còn ' + left + ' ngày), có tin Zalo báo</div><div class="k">Giữ tài khoản</div><div class="v">Đăng nhập lại trước ngày đó</div></div></div>' +
+      '<button class="btn sec" style="margin-top:16px" data-act="del-cancel">Đăng nhập lại để giữ tài khoản</button></div>';
   }});
 A['refer-copy'] = (a, dev) => toast('Đã sao chép lời mời', dev);
 def('M31', {
@@ -2674,9 +2675,8 @@ def('M38', {
     const row = (ch, t1, t2, attr, cls) => '<button class="row" ' + attr + '>' + letterIco(ch, cls) + '<div class="tx"><div class="t1">' + t1 + '</div><div class="t2">' + t2 + '</div></div>' + ic('chev', 18) + '</button>';
     return hd('Liên hệ hỗ trợ') + '<div class="pad stack"><div class="xs mut b" style="margin:0 4px">Gọi hotline của đơn vị</div><div class="list">' +
       row('K', 'Hotline Kite', 'Cà phê, đồ uống tại cửa hàng Kite', 'data-toast="Đang gọi hotline Kite"') + row('T', 'Hotline Tiktak', 'Chỗ ngồi, phòng họp', 'data-toast="Đang gọi hotline Tiktak"') + '</div>' +
-      '<div class="xs mut b" style="margin:4px 4px 0">Hoặc gửi yêu cầu</div><div class="list">' +
-      row('?', 'Không tích được điểm', 'Gửi báo thiếu điểm kèm hoá đơn', 'data-go="M20"', 'p') + row('+', 'Gộp tài khoản', 'Gộp 2 tài khoản thành viên của bạn', 'data-go="M48"', 'p') + row('i', 'Sửa ngày sinh', 'Đội hỗ trợ xác minh rồi sửa', 'data-toast="Đã gửi yêu cầu sửa ngày sinh. Đội hỗ trợ sẽ gọi lại để xác minh."', 'p') + row('!', 'Khiếu nại về điểm', 'Gọi hotline đơn vị hoặc gửi Báo thiếu điểm', 'data-go="M20"', 'p') + '</div>' +
-      '<p class="xs mut" style="margin:0 4px">Yêu cầu do Manager của đơn vị liên quan xét: báo thiếu điểm có kết quả trong 3 ngày làm việc.</p></div>';
+      '<div class="xs mut b" style="margin:4px 4px 0">Việc khác</div><div class="list">' +
+      row('+', 'Gộp tài khoản', 'Gộp 2 tài khoản thành viên của bạn', 'data-go="M48"', 'p') + row('i', 'Sửa ngày sinh', 'Gọi hotline đơn vị để sửa', 'data-toast="Đang gọi hotline Kite"', 'p') + row('!', 'Khiếu nại về điểm', 'Gọi hotline đơn vị', 'data-toast="Đang gọi hotline Kite"', 'p') + '</div></div>';
   }});
 
 /* Bảo mật tài khoản (Figma M47): đổi số bằng OTP, đăng xuất mọi thiết bị, khoá khẩn qua hotline */
@@ -3149,7 +3149,7 @@ function qwHoldView(s) {
   const q = s.qw, c = qwCalc(q), cu = qwCust(s), u = qwU(), left = Math.max(0, Math.ceil((q.holdExp - Date.now()) / 1000));
   const what = [c.v && c.vd ? c.v.title.split(' · ')[0].toLowerCase() : '', c.pd ? fmtN(c.pd) + ' điểm' : ''].filter(Boolean).join(' và ');
   const head = what ? 'Đang giữ ' + esc(what) + ' · còn <span data-cd="qwhold">' + mmss(left) + '</span>.' + (c.pd ? ' Khách đã bấm Đồng ý trên app.' : '') : 'Chỉ tích điểm, không áp voucher hay điểm.';
-  const after = '<div class="q-card"><div class="q-lbl">Sau khi ghi nhận</div>' + (c.pd ? prow('Điểm', 'Đã trừ ' + fmtN(c.pd)) : '') + (c.v && c.vd ? prow('Voucher, ưu đãi', 'Đã dùng') : '') + prow('Điểm tích', '+' + fmtN(c.earn) + ' chờ đối soát') + '<div class="p-small">Điểm tích dùng được từ 12:00 ngày mai, sau khi lô hoá đơn của ' + esc(u.short) + ' về và khớp.</div></div>';
+  const after = '<div class="q-card"><div class="q-lbl">Sau khi ghi nhận</div>' + (c.pd ? prow('Điểm', 'Đã trừ ' + fmtN(c.pd)) : '') + (c.v && c.vd ? prow('Voucher, ưu đãi', 'Đã dùng') : '') + prow('Điểm tích', '+' + fmtN(c.earn) + ' chờ đối soát') + '<div class="p-small">Điểm tích dùng được từ 12:00 ngày mai, sau khi lô hoá đơn của ' + esc(u.short) + ' về và khớp. Không khớp thì sau 14 ngày tự huỷ, khách nhận thông báo.</div></div>';
   return qwPage(s, 'scan', '<div class="q-col" style="flex:1;max-width:640px;margin:0 auto"><div class="q-card"><h2 class="q-h">' + (what ? 'Đang giữ cho ' : 'Tích điểm cho ') + esc(cu.name) + '</h2><div class="p-hint' + (what ? ' warn' : '') + '">' + head + '</div>' + qwSum(s, { short: true }) +
     '<div><div class="p-small" style="margin-bottom:4px">Số hoá đơn trên ' + esc(u.sw) + ' *</div><input class="p-inp" data-model="qw.inv" value="' + esc(q.inv) + '" placeholder="Ví dụ ' + esc(u.inv) + '"></div>' + (q.ierr ? '<div class="p-err">' + esc(q.ierr) + '</div>' : '') +
     '<div class="p-small">Số hoá đơn phải trùng hoá đơn trên phần mềm bán hàng; mỗi hoá đơn chỉ ghi nhận một lần.</div>' +
@@ -3343,7 +3343,7 @@ A['qw-phone'] = () => {
   const q = st.qw, ph = String(q.phone || '').replace(/\D/g, '');
   if (q.offline) { q.err = 'Mất kết nối VNG 360: chưa tìm được khách bằng số điện thoại. Nhờ khách mở mã trên app để lưu tạm tích điểm.'; rr('nv'); return; }
   if (!ph) { q.err = 'Nhập số điện thoại của khách.'; rr('nv'); return; }
-  if (ph !== String(st.user.phone).replace(/\D/g, '')) { q.err = 'Không tìm thấy thành viên với số này. Chỉ tích điểm cho thành viên: khách cài app, đăng ký rồi tự nhận điểm bằng số hoá đơn trong 7 ngày.'; rr('nv'); return; }
+  if (ph !== String(st.user.phone).replace(/\D/g, '')) { q.err = 'Không tìm thấy thành viên với số này. Chỉ tích điểm cho thành viên: mời khách quét QR ở quầy để cài app, đăng ký; điểm tính từ lần mua sau.'; rr('nv'); return; }
   q.err = ''; q.member = true; q.via = 'phone'; q.cust = null; q.voucher = null; q.pts = 0; q.inv = qwInv(q); qwGo();
 };
 A['qw-pick-v'] = id => { const q = st.qw; q.voucher = id || null; qwGo(); };
@@ -3623,7 +3623,7 @@ const JOURNEYS = [
     ['Vào ca', ['Q1']], ['Khách đọc số điện thoại', ['Q2']], ['Tích điểm, áp voucher, dùng điểm', ['Q3', 'Q3c', 'Q9', 'M16']],
     ['Đã ghi nhận, điểm chờ đối soát', ['Q4', 'M15', 'M17']]] },
   { k: 'home', n: 'Trang chủ, điểm và lịch sử điểm', steps: [
-    ['Mở app, xem điểm', ['M1', 'M2', 'M34']], ['Mã thành viên', ['M3']], ['Điểm về, chờ đối soát', ['M17', 'M46']], ['Xem điểm và lịch sử', ['M4', 'M4b', 'M20', 'M20b', 'M20c', 'M32']]] },
+    ['Mở app, xem điểm', ['M1', 'M2', 'M34']], ['Mã thành viên', ['M3']], ['Điểm về, chờ đối soát', ['M17']], ['Xem điểm và lịch sử', ['M4', 'M4b', 'M32']]] },
   { k: 'redeem', n: 'Hành trình 3 · Đổi điểm và dùng voucher', steps: [
     ['Chọn ưu đãi', ['M5', 'M6', 'M6b', 'M6c']], ['Xác nhận, vuốt để đổi', ['M7', 'M9']], ['Voucher vào Ví', ['M8', 'M10', 'M10b']],
     ['Đọc số điện thoại tại quầy', ['M11']], ['Nhận ưu đãi', ['M11b']]] },
@@ -3733,7 +3733,7 @@ def('M51', {
   }});
 
 /* ================= Bản MVP: chỉ giữ các màn của Ver 1 ================= */
-['W2', 'W1d', 'W8', 'M22', 'M23', 'M24', 'M25', 'M24b',
+['W2', 'W1d', 'W8', 'M20', 'M20b', 'M20c', 'M46', 'M22', 'M23', 'M24', 'M25', 'M24b',
   'M37', 'M44', 'M29', 'M28', 'M33', 'M31',
   'M36', 'M45', 'M49', 'P1', 'P1b', 'P2', 'P2b', 'P3', 'P3b', 'P4', 'P4b', 'Q3b', 'Q5', 'Q6', 'Q7', 'Q7b', 'Q8', 'Q10', 'Q11'].forEach(id => { delete S[id]; });
 Object.values(S).forEach(sc => {
